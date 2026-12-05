@@ -40,6 +40,7 @@ class _ConsultantFormState extends State<_ConsultantForm> {
   late String _title = widget.existing?.title ?? 'Asistan Dr.';
   late String _shift = widget.existing?.shiftType ?? '24 Saat';
   bool _saving = false;
+  int _added = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -97,17 +98,26 @@ class _ConsultantFormState extends State<_ConsultantForm> {
                 labelText: 'Not (isteğe bağlı)', hintText: 'Örn. önce servisi arayın', prefixIcon: Icon(Icons.notes)),
             maxLines: 2,
           ),
+          if (_added > 0)
+            Text('$_added konsültan eklendi. Sıradakini girebilirsiniz.',
+                style: TextStyle(color: cs.primary, fontWeight: FontWeight.w700)),
           FilledButton.icon(
-            onPressed: _saving ? null : _save,
+            onPressed: _saving ? null : () => _save(),
             icon: const Icon(Icons.check_rounded),
-            label: Text(_saving ? 'Kaydediliyor…' : 'Kaydet'),
+            label: Text(_saving ? 'Kaydediliyor…' : (_added > 0 ? 'Kaydet ve kapat' : 'Kaydet')),
           ),
+          if (widget.existing == null)
+            OutlinedButton.icon(
+              onPressed: _saving ? null : () => _save(another: true),
+              icon: const Icon(Icons.playlist_add_rounded),
+              label: const Text('Kaydet ve bir tane daha ekle'),
+            ),
         ]),
       ),
     );
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool another = false}) async {
     if (!_form.currentState!.validate()) return;
     if (_phone.text.trim().isEmpty && _ext.text.trim().isEmpty) {
       ScaffoldMessenger.of(context)
@@ -127,7 +137,19 @@ class _ConsultantFormState extends State<_ConsultantForm> {
         shiftType: _shift,
         note: _note.text,
       ));
-      if (mounted) Navigator.pop(context);
+      if (!mounted) return;
+      if (another) {
+        setState(() {
+          _saving = false;
+          _added++;
+          _name.clear();
+          _phone.clear();
+          _ext.clear();
+          _note.clear();
+        });
+      } else {
+        Navigator.pop(context);
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);

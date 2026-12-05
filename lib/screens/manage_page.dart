@@ -20,7 +20,7 @@ class ManagePage extends StatefulWidget {
 
 class _ManagePageState extends State<ManagePage> {
   String _q = '';
-  String _filter = 'missing'; // missing | all | done
+  String _filter = 'all'; // missing | all | done
   List<Department> _lastDeps = const [];
 
   @override
@@ -107,9 +107,9 @@ class _ManagePageState extends State<ManagePage> {
                     child: SegmentedButton<String>(
                       showSelectedIcon: false,
                       segments: [
+                        ButtonSegment(value: 'all', label: Text('Tümü (${deps.length})')),
                         ButtonSegment(value: 'missing', label: Text('Eksik (${deps.length - done})')),
                         ButtonSegment(value: 'done', label: Text('Girilen ($done)')),
-                        ButtonSegment(value: 'all', label: Text('Tümü (${deps.length})')),
                       ],
                       selected: {_filter},
                       onSelectionChanged: (s) => setState(() => _filter = s.first),

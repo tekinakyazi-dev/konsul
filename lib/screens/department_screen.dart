@@ -100,7 +100,13 @@ class _DepartmentScreenState extends State<DepartmentScreen> {
                           ]),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _add,
+                        icon: const Icon(Icons.person_add_alt_1_rounded),
+                        label: Text('Bir konsültan daha ekle (şu an ${list.length})'),
+                      ),
+                      const SizedBox(height: 4),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
