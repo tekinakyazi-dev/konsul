@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
@@ -39,19 +41,24 @@ class Repo {
   Stream<Profile?> myProfile() {
     final uid = auth.currentUser?.id;
     if (uid == null) return Stream.value(null);
-    return _db
-        .from('profiles')
-        .stream(primaryKey: ['id'])
-        .eq('id', uid)
-        .map((rows) => rows.isEmpty ? null : Profile.fromMap(rows.first));
+    Profile? pick(List<Map<String, dynamic>> rows) => rows.isEmpty ? null : Profile.fromMap(rows.first);
+    return _live(
+      () => _db.from('profiles').stream(primaryKey: ['id']).eq('id', uid).map(pick),
+      () async => pick(await _db.from('profiles').select().eq('id', uid)),
+    );
   }
 
   /// Yönetici: tüm üyeler.
-  Stream<List<Profile>> allProfiles() => _db
-      .from('profiles')
-      .stream(primaryKey: ['id'])
-      .order('created_at', ascending: false)
-      .map((rows) => rows.map(Profile.fromMap).toList());
+  Stream<List<Profile>> allProfiles() => _live(
+        () => _db
+            .from('profiles')
+            .stream(primaryKey: ['id'])
+            .order('created_at', ascending: false)
+            .map((rows) => rows.map(Profile.fromMap).toList()),
+        () async => (await _db.from('profiles').select().order('created_at', ascending: false))
+            .map(Profile.fromMap)
+            .toList(),
+      );
 
   Future<void> setMemberStatus(String userId, String status, {bool? makeAdmin}) async {
     await _db.rpc('set_member_status', params: {
@@ -62,18 +69,28 @@ class Repo {
   }
 
   // ---------------- Bölüm ve konsültan ----------------
-  Stream<List<Department>> departments() => _db
-      .from('departments')
-      .stream(primaryKey: ['id'])
-      .order('sort', ascending: true)
-      .map((rows) => rows.map(Department.fromMap).toList());
+  Stream<List<Department>> departments() => _live(
+        () => _db
+            .from('departments')
+            .stream(primaryKey: ['id'])
+            .order('sort', ascending: true)
+            .map((rows) => rows.map(Department.fromMap).toList()),
+        () async => (await _db.from('departments').select().order('sort', ascending: true))
+            .map(Department.fromMap)
+            .toList(),
+      );
 
   /// Seçilen nöbet gününün tüm konsültanları (tüm bölümler).
-  Stream<List<Consultant>> consultantsForDate(DateTime date) => _db
-      .from('consultants')
-      .stream(primaryKey: ['id'])
-      .eq('shift_date', ymd(date))
-      .map((rows) => rows.map(Consultant.fromMap).toList());
+  Stream<List<Consultant>> consultantsForDate(DateTime date) => _live(
+        () => _db
+            .from('consultants')
+            .stream(primaryKey: ['id'])
+            .eq('shift_date', ymd(date))
+            .map((rows) => rows.map(Consultant.fromMap).toList()),
+        () async => (await _db.from('consultants').select().eq('shift_date', ymd(date)))
+            .map(Consultant.fromMap)
+            .toList(),
+      );
 
   Future<void> addDepartment(String name, String category) async {
     await _db.from('departments').insert({'name': name.trim(), 'category': category, 'sort': 500});
@@ -115,6 +132,62 @@ class Repo {
         .toList());
     return list.length;
   }
+}
+
+/// Canlı (realtime) akış; bağlantı koparsa ya da ağ websocket'i engellerse
+/// 15 sn'de bir yeniden çekerek çalışmaya devam eder, 30 sn sonra canlıya tekrar bağlanır.
+/// Daha önce veri geldiyse geçici ağ hataları ekrana yansıtılmaz.
+Stream<T> _live<T>(Stream<T> Function() realtime, Future<T> Function() fetch) {
+  late final StreamController<T> ctrl;
+  StreamSubscription<T>? sub;
+  Timer? poll;
+  Timer? retry;
+  var hasData = false;
+
+  void emit(T v) {
+    hasData = true;
+    if (!ctrl.isClosed) ctrl.add(v);
+  }
+
+  void fail(Object e) {
+    if (!hasData && !ctrl.isClosed) ctrl.addError(e);
+  }
+
+  Future<void> pull() async {
+    try {
+      emit(await fetch());
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  void connect() {
+    sub?.cancel();
+    sub = realtime().listen(emit, onError: (Object e) {
+      sub?.cancel();
+      sub = null;
+      if (poll == null) {
+        pull();
+        poll = Timer.periodic(const Duration(seconds: 15), (_) => pull());
+      }
+      retry?.cancel();
+      retry = Timer(const Duration(seconds: 30), () {
+        poll?.cancel();
+        poll = null;
+        connect();
+      });
+    });
+  }
+
+  ctrl = StreamController<T>(
+    onListen: connect,
+    onCancel: () {
+      sub?.cancel();
+      poll?.cancel();
+      retry?.cancel();
+    },
+  );
+  return ctrl.stream;
 }
 
 /// Supabase hata mesajlarını Türkçeleştirir.

@@ -32,9 +32,9 @@ class ProfilePage extends StatelessWidget {
             if (me.isAdmin)
               Align(
                 alignment: Alignment.centerLeft,
-                child: Chip(
-                  avatar: const Icon(Icons.verified_user_rounded, size: 18, color: brandDeep),
-                  label: const Text('Yönetici', style: TextStyle(color: brandDeep)),
+                child: const Chip(
+                  avatar: Icon(Icons.verified_user_rounded, size: 18, color: brandDeep),
+                  label: Text('Yönetici', style: TextStyle(color: brandDeep)),
                   backgroundColor: Colors.white,
                   side: BorderSide.none,
                 ),
