@@ -92,8 +92,13 @@ class Repo {
             .toList(),
       );
 
-  Future<void> addDepartment(String name, String category) async {
-    await _db.from('departments').insert({'name': name.trim(), 'category': category, 'sort': 500});
+  Future<void> addDepartment(String name, String category, {String? parentId}) async {
+    await _db.from('departments').insert({
+      'name': name.trim(),
+      'category': category,
+      'sort': 500,
+      'parent_id': parentId,
+    });
   }
 
   Future<void> saveConsultant(Consultant c) async {

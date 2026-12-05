@@ -28,20 +28,31 @@ class _BoardPageState extends State<BoardPage> {
       body: DayData(
         date: widget.date,
         builder: (context, deps, byDep) {
-          final visible = deps.where((d) {
-            if (_cat != 'Tümü' && d.category != _cat) return false;
-            if (_q.isEmpty) return true;
-            return norm(d.name).contains(_q) || (byDep[d.id] ?? []).any((c) => norm(c.name).contains(_q));
-          }).toList();
-          final filled = visible.where((d) => (byDep[d.id] ?? []).isNotEmpty).toList();
-          final empty = visible.where((d) => (byDep[d.id] ?? []).isEmpty).toList();
+          bool hasC(Department d) => (byDep[d.id] ?? []).isNotEmpty;
+          bool match(Department d) =>
+              _q.isEmpty || norm(d.name).contains(_q) || (byDep[d.id] ?? []).any((c) => norm(c.name).contains(_q));
+
+          // Ana bilim dalı + yan dalları birlikte; arama ve kategori filtresi uygulanır
+          final shown = <(Department, List<Department>, bool)>[]; // (ana dal, gösterilecek yan dallar, ana dal satırları)
+          final empty = <Department>[];
+          for (final n in buildTree(deps)) {
+            if (_cat != 'Tümü' && n.dep.category != _cat) continue;
+            final parentHit = _q.isNotEmpty && norm(n.dep.name).contains(_q);
+            final showParent = hasC(n.dep) && (parentHit || match(n.dep));
+            final kids = n.children.where((k) => hasC(k) && (parentHit || match(k))).toList();
+            if (showParent || kids.isNotEmpty) shown.add((n.dep, kids, showParent));
+            for (final d in n.all) {
+              if (!hasC(d) && (parentHit || match(d))) empty.add(d);
+            }
+          }
+          final filledCount = shown.fold<int>(0, (a, e) => a + e.$2.length + (e.$3 ? 1 : 0));
           final total = byDep.values.fold<int>(0, (a, l) => a + l.length);
 
           return CustomScrollView(slivers: [
             SliverToBoxAdapter(
               child: GradientHeader(
                 title: 'Nöbetçi konsültanlar',
-                subtitle: '$total hekim · ${filled.length} bölüm',
+                subtitle: '$total hekim · $filledCount bölüm',
                 children: [
                   DateBar(date: widget.date, onChanged: widget.onDate, onDark: true),
                   HeaderSearch(
@@ -67,7 +78,7 @@ class _BoardPageState extends State<BoardPage> {
                 ),
               ),
             ),
-            if (filled.isEmpty)
+            if (shown.isEmpty)
               SliverToBoxAdapter(
                 child: EmptyState(
                   icon: Icons.event_busy_rounded,
@@ -76,11 +87,15 @@ class _BoardPageState extends State<BoardPage> {
                 ),
               ),
             SliverList.builder(
-              itemCount: filled.length,
+              itemCount: shown.length,
               itemBuilder: (_, i) => _Constrained(
                 child: Padding(
                   padding: const EdgeInsets.only(top: 12),
-                  child: _DeptCard(dep: filled[i], list: byDep[filled[i].id]!),
+                  child: _DeptCard(
+                    dep: shown[i].$1,
+                    own: shown[i].$3 ? byDep[shown[i].$1.id]! : const [],
+                    subs: [for (final k in shown[i].$2) (k, byDep[k.id]!)],
+                  ),
                 ),
               ),
             ),
@@ -131,38 +146,54 @@ class _Constrained extends StatelessWidget {
 }
 
 class _DeptCard extends StatelessWidget {
-  const _DeptCard({required this.dep, required this.list});
+  const _DeptCard({required this.dep, required this.own, required this.subs});
   final Department dep;
-  final List<Consultant> list;
+  final List<Consultant> own;
+  final List<(Department, List<Consultant>)> subs;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final color = categoryColor(cs, dep.category);
+    final rows = <Widget>[];
+    void addRows(List<Consultant> list) {
+      for (var i = 0; i < list.length; i++) {
+        if (i > 0) rows.add(const Divider());
+        rows.add(ConsultantRow(c: list[i]));
+      }
+    }
+
+    addRows(own);
+    for (final (sub, list) in subs) {
+      rows.add(Container(
+        margin: EdgeInsets.only(top: rows.isEmpty ? 6 : 12, bottom: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(10)),
+        child: Row(spacing: 6, children: [
+          Icon(Icons.subdirectory_arrow_right_rounded, size: 18, color: color),
+          Expanded(
+            child: Text(sub.name, style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+          ),
+        ]),
+      ));
+      addRows(list);
+    }
+
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Container(width: 5, color: color),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 12, 6),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(dep.name,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                  ),
-                  Text(dep.category, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
-                ]),
-                const SizedBox(height: 2),
-                for (var i = 0; i < list.length; i++) ...[
-                  if (i > 0) const Divider(),
-                  ConsultantRow(c: list[i]),
-                ],
-              ]),
+      child: Container(
+        decoration: BoxDecoration(border: Border(left: BorderSide(color: color, width: 5))),
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+              child: Text(dep.name,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
             ),
-          ),
+            Text(dep.category, style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12)),
+          ]),
+          const SizedBox(height: 2),
+          ...rows,
         ]),
       ),
     );

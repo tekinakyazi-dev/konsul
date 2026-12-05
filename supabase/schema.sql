@@ -166,3 +166,9 @@ insert into public.departments (name, category, sort) values
 ('Diyetisyen / Klinik Beslenme','Destek',460),
 ('Sosyal Hizmet','Destek',470)
 on conflict (name) do nothing;
+
+-- ---------- Ana bilim dalı / yan dal ilişkisi ----------
+alter table public.departments add column if not exists parent_id uuid references public.departments(id) on delete set null;
+create index if not exists departments_parent_idx on public.departments (parent_id);
+-- (Yan dal eşleştirmeleri ve hesap/onay sistemi Supabase'de uygulanmış migration'larda:
+--  department_hierarchy, accounts_and_approval. Supabase → Database → Migrations.)

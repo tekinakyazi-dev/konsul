@@ -3,15 +3,35 @@ class Department {
   final String name;
   final String category; // Dahili | Cerrahi | Destek
   final int sort;
+  final String? parentId; // yan dal ise bağlı olduğu ana bilim dalı
 
-  Department({required this.id, required this.name, required this.category, required this.sort});
+  Department({required this.id, required this.name, required this.category, required this.sort, this.parentId});
+
+  bool get isSub => parentId != null;
 
   factory Department.fromMap(Map<String, dynamic> m) => Department(
         id: m['id'] as String,
         name: m['name'] as String,
         category: (m['category'] ?? 'Diğer') as String,
         sort: (m['sort'] ?? 999) as int,
+        parentId: m['parent_id'] as String?,
       );
+}
+
+/// Ana bilim dalı ve altındaki yan dallar.
+class DeptNode {
+  DeptNode(this.dep, this.children);
+  final Department dep;
+  final List<Department> children;
+  Iterable<Department> get all => [dep, ...children];
+}
+
+List<DeptNode> buildTree(List<Department> deps) {
+  final ids = deps.map((d) => d.id).toSet();
+  final top = deps.where((d) => d.parentId == null || !ids.contains(d.parentId)).toList();
+  return [
+    for (final t in top) DeptNode(t, deps.where((d) => d.parentId == t.id).toList()),
+  ];
 }
 
 class Profile {

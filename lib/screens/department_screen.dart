@@ -9,9 +9,10 @@ import '../widgets/date_bar.dart';
 
 /// Bir bölümün nöbetçilerini ekleme / düzenleme / silme ekranı.
 class DepartmentScreen extends StatefulWidget {
-  const DepartmentScreen({super.key, required this.dep, required this.initialDate});
+  const DepartmentScreen({super.key, required this.dep, required this.initialDate, this.parentName});
   final Department dep;
   final DateTime initialDate;
+  final String? parentName;
 
   @override
   State<DepartmentScreen> createState() => _DepartmentScreenState();
@@ -36,7 +37,7 @@ class _DepartmentScreenState extends State<DepartmentScreen> {
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.dep.name),
-          Text('${widget.dep.category} · konsültan girişi',
+          Text(widget.parentName != null ? '${widget.parentName} yan dalı' : '${widget.dep.category} · konsültan girişi',
               style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700)),
         ]),
       ),
