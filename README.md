@@ -36,7 +36,12 @@ Android (Play Store) ve Web'de çalışan, gerçek zamanlı nöbetçi konsültan
 - Nöbet günü 08:00'de değişir (`lib/config.dart` → `shiftChangeHour`).
 - Her ekleme, düzenleme ve silme `consultant_history` tablosuna yazılır. Supabase → Table Editor'den bakılıp geri alınabilir.
 
-## 1) Web sürümünü yayına alma (iPhone kullanıcıları için) — yaklaşık 2 dakika
+## 1) Web sürümü
+Adres: **https://tekinakyazi-dev.github.io/konsul/**
+Koda her değişiklik gönderildiğinde site otomatik güncellenir (`gh-pages` dalı).
+GitHub → Settings → Pages → Source: *Deploy from a branch*, Branch: `gh-pages` / `(root)` olmalı.
+
+### Alternatif: Netlify (yaklaşık 2 dakika)
 1. https://app.netlify.com/drop adresini açın; ücretsiz hesap açın veya giriş yapın.
 2. `Konsul-web.zip` dosyasını açın (zip'ten çıkarın) ve içindeki klasörü sayfaya sürükleyin.
 3. Size `https://xxxx.netlify.app` gibi bir adres verilir. Site ayarlarından adı `konsul` gibi bir şeyle değiştirebilirsiniz.
