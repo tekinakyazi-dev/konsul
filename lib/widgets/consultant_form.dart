@@ -61,7 +61,7 @@ class _ConsultantFormState extends State<_ConsultantForm> {
             Expanded(
               flex: 2,
               child: DropdownButtonFormField<String>(
-                value: _title,
+                initialValue: _title,
                 items: titles.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
                 onChanged: (v) => setState(() => _title = v!),
                 decoration: const InputDecoration(labelText: 'Unvan'),
@@ -71,7 +71,7 @@ class _ConsultantFormState extends State<_ConsultantForm> {
             Expanded(
               flex: 2,
               child: DropdownButtonFormField<String>(
-                value: _shift,
+                initialValue: _shift,
                 items: shiftTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
                 onChanged: (v) => setState(() => _shift = v!),
                 decoration: const InputDecoration(labelText: 'Nöbet'),

@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -66,7 +69,10 @@ jobs:
           (cd build/web && zip -qr ../../out/Konsul-web.zip .)
           zip -qr out/Konsul-proje.zip . -x 'build/*' '.dart_tool/*' 'out/*' '.git/*' 'android/.gradle/*'
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: konsul-cikti
-          path: out/
+      - name: Sürüm olarak yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" out/* \
+            --title "Konsül v1.0.${{ github.run_number }}" \
+            --notes "Otomatik derleme" --prerelease

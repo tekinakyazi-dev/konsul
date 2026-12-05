@@ -189,7 +189,7 @@ class _HomeScreenState extends State<HomeScreen> {
             TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Bölüm adı')),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: cat,
+              initialValue: cat,
               items: categories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
               onChanged: (v) => setS(() => cat = v!),
               decoration: const InputDecoration(labelText: 'Grup'),
