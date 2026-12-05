@@ -1,4 +1,3 @@
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
@@ -10,7 +9,59 @@ class Repo {
   static final instance = Repo._();
 
   SupabaseClient get _db => Supabase.instance.client;
+  GoTrueClient get auth => _db.auth;
 
+  // ---------------- Hesap ----------------
+  Future<void> signIn(String email, String password) =>
+      auth.signInWithPassword(email: email.trim(), password: password);
+
+  /// Kayıt. E-posta onayı açıksa oturum açılmaz; true döner.
+  Future<bool> signUp({
+    required String email,
+    required String password,
+    required String fullName,
+    required String title,
+    required String department,
+    required String phone,
+  }) async {
+    final res = await auth.signUp(email: email.trim(), password: password, data: {
+      'full_name': fullName.trim(),
+      'title': title,
+      'department': department.trim(),
+      'phone': phone.trim(),
+    });
+    return res.session == null;
+  }
+
+  Future<void> signOut() => auth.signOut();
+
+  /// Giriş yapan kişinin profili (onay durumu canlı izlenir).
+  Stream<Profile?> myProfile() {
+    final uid = auth.currentUser?.id;
+    if (uid == null) return Stream.value(null);
+    return _db
+        .from('profiles')
+        .stream(primaryKey: ['id'])
+        .eq('id', uid)
+        .map((rows) => rows.isEmpty ? null : Profile.fromMap(rows.first));
+  }
+
+  /// Yönetici: tüm üyeler.
+  Stream<List<Profile>> allProfiles() => _db
+      .from('profiles')
+      .stream(primaryKey: ['id'])
+      .order('created_at', ascending: false)
+      .map((rows) => rows.map(Profile.fromMap).toList());
+
+  Future<void> setMemberStatus(String userId, String status, {bool? makeAdmin}) async {
+    await _db.rpc('set_member_status', params: {
+      'target': userId,
+      'new_status': status,
+      'make_admin': makeAdmin,
+    });
+  }
+
+  // ---------------- Bölüm ve konsültan ----------------
   Stream<List<Department>> departments() => _db
       .from('departments')
       .stream(primaryKey: ['id'])
@@ -41,7 +92,7 @@ class Repo {
   }
 
   /// Önceki günün listesini seçilen güne kopyalar (rotasyon değişmediyse hızlı giriş).
-  Future<int> copyFromPreviousDay(String departmentId, DateTime target, String by) async {
+  Future<int> copyFromPreviousDay(String departmentId, DateTime target) async {
     final prev = target.subtract(const Duration(days: 1));
     final rows = await _db
         .from('consultants')
@@ -60,15 +111,30 @@ class Repo {
               shiftDate: target,
               shiftType: c.shiftType,
               note: c.note,
-              updatedBy: by,
             ).toMap())
         .toList());
     return list.length;
   }
+}
 
-  // --- Kullanıcının adı (kim güncelledi bilgisi için, cihazda saklanır) ---
-  Future<String> myName() async =>
-      (await SharedPreferences.getInstance()).getString('my_name') ?? '';
-  Future<void> setMyName(String v) async =>
-      (await SharedPreferences.getInstance()).setString('my_name', v.trim());
+/// Supabase hata mesajlarını Türkçeleştirir.
+String trError(Object e) {
+  final m = e is AuthException
+      ? e.message
+      : e is PostgrestException
+          ? e.message
+          : e.toString();
+  final l = m.toLowerCase();
+  if (l.contains('invalid login')) return 'E-posta veya şifre hatalı.';
+  if (l.contains('already registered') || l.contains('already been registered')) {
+    return 'Bu e-posta ile zaten kayıt olunmuş. Giriş yapın.';
+  }
+  if (l.contains('email not confirmed')) return 'E-postanızı onaylamanız gerekiyor. Gelen kutunuzu kontrol edin.';
+  if (l.contains('password should be')) return 'Şifre en az 6 karakter olmalı.';
+  if (l.contains('invalid') && l.contains('email')) return 'Geçerli bir e-posta adresi girin.';
+  if (l.contains('rate limit') || l.contains('too many')) return 'Çok fazla deneme yapıldı. Biraz sonra tekrar deneyin.';
+  if (l.contains('network') || l.contains('socket') || l.contains('failed host lookup')) {
+    return 'İnternet bağlantısı yok.';
+  }
+  return m;
 }

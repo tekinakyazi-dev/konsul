@@ -14,6 +14,45 @@ class Department {
       );
 }
 
+class Profile {
+  final String id;
+  final String email;
+  final String fullName;
+  final String title;
+  final String department;
+  final String phone;
+  final String status; // pending | approved | rejected
+  final bool isAdmin;
+  final DateTime? createdAt;
+
+  Profile({
+    required this.id,
+    required this.email,
+    required this.fullName,
+    required this.title,
+    required this.department,
+    required this.phone,
+    required this.status,
+    required this.isAdmin,
+    this.createdAt,
+  });
+
+  bool get approved => status == 'approved';
+  String get display => '$title $fullName'.trim();
+
+  factory Profile.fromMap(Map<String, dynamic> m) => Profile(
+        id: m['id'] as String,
+        email: (m['email'] ?? '') as String,
+        fullName: (m['full_name'] ?? '') as String,
+        title: (m['title'] ?? '') as String,
+        department: (m['department'] ?? '') as String,
+        phone: (m['phone'] ?? '') as String,
+        status: (m['status'] ?? 'pending') as String,
+        isAdmin: (m['is_admin'] ?? false) as bool,
+        createdAt: m['created_at'] == null ? null : DateTime.parse(m['created_at'] as String).toLocal(),
+      );
+}
+
 class Consultant {
   final String? id;
   final String departmentId;
@@ -37,7 +76,7 @@ class Consultant {
     required this.shiftDate,
     required this.shiftType,
     required this.note,
-    required this.updatedBy,
+    this.updatedBy = '',
     this.updatedAt,
   });
 
@@ -65,13 +104,13 @@ class Consultant {
         'shift_date': ymd(shiftDate),
         'shift_type': shiftType,
         'note': note.trim(),
-        'updated_by': updatedBy.trim(),
       };
 }
 
 String ymd(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-const titles = ['Asistan Dr.', 'Uzm. Dr.', 'Dr. Öğr. Üyesi', 'Doç. Dr.', 'Prof. Dr.'];
+const titles = ['Asistan Dr.', 'Pratisyen Dr.', 'Uzm. Dr.', 'Dr. Öğr. Üyesi', 'Doç. Dr.', 'Prof. Dr.'];
 const shiftTypes = ['24 Saat', 'Gündüz', 'Gece', 'Mesai Dışı', 'İcap'];
 const categories = ['Dahili', 'Cerrahi', 'Destek'];
+const memberTitles = ['Asistan Dr.', 'Pratisyen Dr.', 'Uzm. Dr.', 'Dr. Öğr. Üyesi', 'Doç. Dr.', 'Prof. Dr.', 'İntörn Dr.', 'Hemşire', 'Diğer'];

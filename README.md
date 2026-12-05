@@ -12,9 +12,23 @@ Android (Play Store) ve Web'de çalışan, gerçek zamanlı nöbetçi konsültan
 | Paket adı | `com.konsulrehber.app` |
 | Uygulama adı / ikon | Konsül / yeşil zemin üzerine beyaz artı |
 
+## Hesaplar ve yönetici onayı
+- Uygulamayı yalnızca **kayıt olup yönetici tarafından onaylanan** kişiler kullanabilir.
+- **İlk kayıt olan kişi otomatik olarak yönetici olur.** Uygulamayı dağıtmadan önce ilk hesabı siz açın.
+- Yeni kayıtlar "Onay bekleniyor" ekranında kalır. Yönetici Profil → Üyelik onayları ekranından onaylar ya da reddeder. Onaylanan kişinin ekranı kendiliğinden açılır.
+- Yönetici başka üyeleri de yönetici yapabilir ve bir üyenin erişimini kaldırabilir.
+- Konsültan kaydındaki "Güncelleyen" bilgisi, kaydı yapan hesaptan otomatik yazılır.
+- Supabase → Authentication → Sign In / Providers → Email ekranında **"Confirm email"** seçeneğini kapatın. Onayı zaten yönetici veriyor; ücretsiz planın e-posta gönderim limiti de saatte birkaç e-postayla sınırlı.
+
+## Ekranlar
+- **Güncel:** Nöbetçi konsültanlar bölüm bölüm listelenir. Yalnızca görüntüleme içindir; her hekimin yanında Ara butonu vardır, numaraya uzun basınca kopyalanır.
+- **Giriş:** Konsültan ekleme ve düzenleme ekranı. Eksik bölümler öne çıkar ve doluluk yüzdesi gösterilir.
+- **Profil:** Hesap bilgisi, tema seçimi (Sistem/Açık/Koyu), yönetici işlemleri ve çıkış.
+- Telefonda alt menü, bilgisayarda (web) yan menü kullanılır.
+
 ## Özellikler
 - Bölümler dahili, cerrahi ve destek olarak gruplanır. Bölüm adı veya hekim adıyla arama yapılabilir.
-- Herkes konsültan ekler, düzenler, siler; değişiklik anında herkesin ekranına düşer.
+- Onaylı her üye konsültan ekler, düzenler, siler; değişiklik anında herkesin ekranına düşer.
 - Eksik bölümü herkes ekleyebilir. Bölüm silmek yalnızca Supabase panelinden yapılabilir.
 - Kırmızı işaret o gün girilmemiş bölümleri gösterir. "Sadece girilmemiş bölümler" filtresi ve doluluk çubuğu vardır.
 - Hekim kartında tek dokunuşla arama ve numara kopyalama butonu bulunur.
@@ -65,17 +79,21 @@ flutter build web --release         # Netlify'a yeniden sürükleyin
 ```
 GitHub'daki gizli `konsul` deposuna kod gönderdiğinizde (push) uygulama otomatik olarak derlenir ve sonuç Releases bölümüne düşer.
 
-## Güvenlik notu
-Telefon numaraları uygulamayı açan herkes tarafından görülebilir. Erişimi yalnızca hastane çalışanlarıyla sınırlamak için Supabase Auth ile `@selcuk.edu.tr` e-posta girişi eklenebilir. Bu durumda RLS kurallarındaki `using (true)` ifadesi `auth.role() = 'authenticated'` olarak değiştirilir.
-
 ## Dosya yapısı
 ```
 lib/main.dart                     tema, Türkçe dil, Supabase bağlantısı
 lib/config.dart                   Supabase adresi/anahtarı, uygulama adı, nöbet değişim saati
 lib/data/models.dart              Bölüm ve konsültan modelleri
 lib/data/repo.dart                canlı veri akışları, ekle/düzenle/sil
-lib/screens/home_screen.dart      bölüm listesi, arama, eksik filtresi
-lib/screens/department_screen.dart  bölümün konsültanları
+lib/theme.dart                    renkler, tema (açık/koyu)
+lib/screens/auth_gate.dart        giriş / onay bekleme yönlendirmesi
+lib/screens/login_screen.dart     giriş ve kayıt
+lib/screens/shell.dart            alt/yan menü
+lib/screens/board_page.dart       Güncel: nöbetçileri görme
+lib/screens/manage_page.dart      Giriş: eksik bölümler, ekleme
+lib/screens/department_screen.dart  bölüm bazında ekle/düzenle/sil
+lib/screens/profile_page.dart     Profil, tema, çıkış
+lib/screens/admin_screen.dart     üyelik onayları
 lib/widgets/consultant_form.dart  ekleme/düzenleme formu
 lib/widgets/date_bar.dart         nöbet günü seçici
 supabase/schema.sql               veritabanı (yeniden kurmak gerekirse)
