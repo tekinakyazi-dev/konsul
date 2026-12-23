@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Konsül tema v2
@@ -45,20 +44,15 @@ ThemeData buildTheme(Brightness b) {
   final card = cs.surfaceContainerHigh;
   final radius = BorderRadius.circular(16);
 
-  final base = ThemeData(useMaterial3: true, colorScheme: cs, brightness: b);
-  TextTheme text;
-  try {
-    text = GoogleFonts.plusJakartaSansTextTheme(base.textTheme);
-  } catch (_) {
-    text = base.textTheme;
-  }
+  final base = ThemeData(useMaterial3: true, colorScheme: cs, brightness: b, fontFamily: 'PlusJakartaSans');
+  final text = base.textTheme;
 
   return base.copyWith(
     textTheme: text,
     scaffoldBackgroundColor: cs.surface,
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
       TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
       TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
       TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
