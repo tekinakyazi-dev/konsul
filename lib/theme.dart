@@ -40,6 +40,8 @@ ThemeData buildTheme(Brightness b) {
     surfaceContainer: light ? const Color(0xFFF7FAF9) : const Color(0xFF1B2524),
     surfaceContainerHigh: light ? Colors.white : const Color(0xFF1B2524),
     surfaceContainerHighest: light ? const Color(0xFFE9F0EE) : const Color(0xFF26312F),
+    primaryContainer: light ? const Color(0xFFCDF3EC) : const Color(0xFF134B47),
+    onPrimaryContainer: light ? const Color(0xFF053F3C) : const Color(0xFFB8F3EA),
   );
   final card = cs.surfaceContainerHigh;
   final radius = BorderRadius.circular(16);
@@ -134,6 +136,9 @@ ThemeData buildTheme(Brightness b) {
       indicatorColor: cs.primaryContainer,
       indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       elevation: 0,
+      iconTheme: WidgetStateProperty.resolveWith((s) => IconThemeData(
+            color: s.contains(WidgetState.selected) ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+          )),
       labelTextStyle: WidgetStateProperty.resolveWith((s) => text.labelMedium?.copyWith(
             fontWeight: s.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
           )),
@@ -142,6 +147,8 @@ ThemeData buildTheme(Brightness b) {
       backgroundColor: card,
       indicatorColor: cs.primaryContainer,
       indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      selectedIconTheme: IconThemeData(color: cs.onPrimaryContainer),
+      unselectedIconTheme: IconThemeData(color: cs.onSurfaceVariant),
       selectedLabelTextStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: cs.onSurface),
       unselectedLabelTextStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurfaceVariant),
     ),

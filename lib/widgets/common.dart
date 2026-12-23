@@ -80,7 +80,7 @@ class _HeaderDecor extends CustomPainter {
     canvas.drawCircle(Offset(size.width * 0.05, size.height * 1.05), size.height * 0.8, ring);
     // silik tıbbi artı
     final plus = Paint()..color = Colors.white.withValues(alpha: 0.06);
-    final c = Offset(size.width - 54, 58);
+    final c = Offset(size.width - 40, size.height - 34);
     const w = 18.0, l = 46.0;
     canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromCenter(center: c, width: w, height: l * 2), const Radius.circular(6)), plus);
