@@ -18,11 +18,18 @@ class Reminders {
   final enabled = ValueNotifier<bool>(false);
   final time = ValueNotifier<TimeOfDay>(const TimeOfDay(hour: 9, minute: 0));
 
-  bool get supported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  /// Tanıtım videosu için: web'de ?demo=android ile Android ayar kartı gösterilir (bildirim kurulmaz).
+  final bool demo = kIsWeb && Uri.base.queryParameters['demo'] == 'android';
+
+  bool get supported => demo || (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
 
   static int _id(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
 
   Future<void> init() async {
+    if (demo) {
+      enabled.value = true;
+      return;
+    }
     if (!supported) return;
     try {
       final p = await SharedPreferences.getInstance();
@@ -41,6 +48,10 @@ class Reminders {
   }
 
   Future<bool> setEnabled(bool on) async {
+    if (demo) {
+      enabled.value = on;
+      return true;
+    }
     if (!supported || !_ready) return false;
     if (on) {
       final granted = await _plugin
@@ -61,6 +72,7 @@ class Reminders {
 
   Future<void> setTime(TimeOfDay t) async {
     time.value = t;
+    if (demo) return;
     final p = await SharedPreferences.getInstance();
     await p.setInt('reminder_h', t.hour);
     await p.setInt('reminder_m', t.minute);

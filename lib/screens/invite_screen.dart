@@ -58,7 +58,7 @@ class InviteScreen extends StatelessWidget {
                           dataModuleShape: QrDataModuleShape.circle, color: brandDeep),
                     ),
                   ),
-                  Text('Telefon kamerasıyla okutun → Kayıt ol',
+                  Text('Kamerayla okutun, kayıt olun',
                       style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
                   Text('Kaydınız yönetici onayından sonra açılır.',
                       style: TextStyle(color: Colors.white.withValues(alpha: 0.8))),

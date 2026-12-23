@@ -161,7 +161,7 @@ class HistoryEntry {
     return [
       for (final e in labels.entries)
         if ('${oldRow![e.key] ?? ''}' != '${newRow![e.key] ?? ''}')
-          '${e.value}: ${oldRow![e.key] ?? '-'} → ${newRow![e.key] ?? '-'}',
+          '${e.value}: ${oldRow![e.key] ?? '-'} » ${newRow![e.key] ?? '-'}',
     ];
   }
 
