@@ -92,6 +92,16 @@ class Repo {
             .toList(),
       );
 
+  /// İstatistikler için tarih aralığındaki tüm kayıtlar (tek seferlik okuma).
+  Future<List<Consultant>> consultantsBetween(DateTime from, DateTime to) async {
+    final rows = await _db
+        .from('consultants')
+        .select()
+        .gte('shift_date', ymd(from))
+        .lte('shift_date', ymd(to));
+    return rows.map(Consultant.fromMap).toList();
+  }
+
   Future<void> addDepartment(String name, String category, {String? parentId}) async {
     await _db.from('departments').insert({
       'name': name.trim(),

@@ -4,7 +4,6 @@ import '../config.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../theme.dart';
-import '../util.dart';
 import '../widgets/common.dart';
 import 'admin_screen.dart';
 
@@ -22,11 +21,10 @@ class ProfilePage extends StatelessWidget {
         GradientHeader(
           title: me.display,
           subtitle: [me.department, me.email].where((s) => s.isNotEmpty).join(' · '),
-          trailing: CircleAvatar(
-            radius: 30,
-            backgroundColor: Colors.white,
-            child: Text(initials(me.fullName),
-                style: const TextStyle(color: brandDeep, fontWeight: FontWeight.w800, fontSize: 20)),
+          trailing: Container(
+            padding: const EdgeInsets.all(3),
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            child: PersonAvatar(name: me.fullName, size: 58),
           ),
           children: [
             if (me.isAdmin)

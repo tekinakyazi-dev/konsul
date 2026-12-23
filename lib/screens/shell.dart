@@ -6,6 +6,7 @@ import '../util.dart';
 import 'board_page.dart';
 import 'manage_page.dart';
 import 'profile_page.dart';
+import 'stats_page.dart';
 
 /// Ana iskelet: telefonda alt menü, geniş ekranda (web) yan menü.
 ///  - Güncel: nöbetçi konsültanları görme (yalnızca okuma)
@@ -39,6 +40,7 @@ class _ShellState extends State<Shell> {
         final pages = [
           BoardPage(date: _date, onDate: (d) => setState(() => _date = d)),
           ManagePage(date: _date, onDate: (d) => setState(() => _date = d)),
+          const StatsPage(),
           ProfilePage(me: widget.me, pending: pending),
         ];
         Widget profileIcon(bool selected) => Badge(
@@ -78,6 +80,10 @@ class _ShellState extends State<Shell> {
                         icon: Icon(Icons.edit_note_outlined),
                         selectedIcon: Icon(Icons.edit_note_rounded),
                         label: Text('Giriş')),
+                    const NavigationRailDestination(
+                        icon: Icon(Icons.insights_outlined),
+                        selectedIcon: Icon(Icons.insights_rounded),
+                        label: Text('Pano')),
                     NavigationRailDestination(
                         icon: profileIcon(false), selectedIcon: profileIcon(true), label: const Text('Profil')),
                   ],
@@ -101,6 +107,10 @@ class _ShellState extends State<Shell> {
                     icon: Icon(Icons.edit_note_outlined),
                     selectedIcon: Icon(Icons.edit_note_rounded),
                     label: 'Giriş'),
+                const NavigationDestination(
+                    icon: Icon(Icons.insights_outlined),
+                    selectedIcon: Icon(Icons.insights_rounded),
+                    label: 'Pano'),
                 NavigationDestination(icon: profileIcon(false), selectedIcon: profileIcon(true), label: 'Profil'),
               ],
             ),

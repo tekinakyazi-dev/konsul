@@ -43,7 +43,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Container(
                       width: 72,
                       height: 72,
-                      decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(18)),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF14A99B), Color(0xFF0B6E69), Color(0xFF053F3C)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: [
+                          BoxShadow(color: cs.primary.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10)),
+                        ],
+                      ),
                       child: Icon(Icons.add, size: 52, color: cs.onPrimary),
                     ),
                   ),
