@@ -9,6 +9,7 @@ class AppConfig {
       defaultValue: 'sb_publishable_zo6shvUo0O5q95DW6NcKZg_u9zTkcFs');
 
   static const appName = 'Konsül';
+  static const webUrl = 'https://tekinakyazi-dev.github.io/konsul/';
   static const slogan = 'Doğru konsültan, tek dokunuşla';
 
   /// Nöbet günü bu saatte değişir. Örn. saat 03:00'te uygulama

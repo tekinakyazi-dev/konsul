@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../data/favorites.dart';
 import '../data/models.dart';
+import '../services/widget_sync.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets/common.dart';
@@ -59,6 +60,9 @@ class _BoardPageState extends State<BoardPage> {
               for (final d in n.all) {
                 if (!hasC(d) && !favs.contains(d.id) && (parentHit || match(d))) empty.add(d);
               }
+            }
+            if (sameDay(widget.date, currentShiftDate())) {
+              WidgetsBinding.instance.addPostFrameCallback((_) => WidgetSync.update(widget.date, deps, byDep));
             }
             final filled = deps.where(hasC).length;
             final total = byDep.values.fold<int>(0, (a, l) => a + l.length);

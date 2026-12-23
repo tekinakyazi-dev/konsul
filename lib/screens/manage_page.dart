@@ -7,6 +7,7 @@ import '../util.dart';
 import '../widgets/common.dart';
 import '../widgets/date_bar.dart';
 import 'department_screen.dart';
+import 'import_screen.dart';
 
 /// "Giriş" sekmesi: konsültan ekleme / düzenleme. Hangi bölümün eksik olduğunu gösterir.
 class ManagePage extends StatefulWidget {
@@ -104,7 +105,14 @@ class _ManagePageState extends State<ManagePage> {
                   constraints: const BoxConstraints(maxWidth: 860),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                    child: SegmentedButton<String>(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.push(
+                            context, MaterialPageRoute(builder: (_) => ImportScreen(departments: deps))),
+                        icon: const Icon(Icons.table_view_rounded),
+                        label: const Text('Excel\'den toplu yükle'),
+                      ),
+                      SegmentedButton<String>(
                       showSelectedIcon: false,
                       segments: [
                         ButtonSegment(value: 'all', label: Text('Tümü (${deps.length})')),
@@ -114,6 +122,7 @@ class _ManagePageState extends State<ManagePage> {
                       selected: {_filter},
                       onSelectionChanged: (s) => setState(() => _filter = s.first),
                     ),
+                    ]),
                   ),
                 ),
               ),

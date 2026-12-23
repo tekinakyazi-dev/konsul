@@ -134,3 +134,42 @@ const titles = ['Asistan Dr.', 'Pratisyen Dr.', 'Uzm. Dr.', 'Dr. Öğr. Üyesi',
 const shiftTypes = ['24 Saat', 'Gündüz', 'Gece', 'Mesai Dışı', 'İcap'];
 const categories = ['Dahili', 'Cerrahi', 'Destek'];
 const memberTitles = ['Asistan Dr.', 'Pratisyen Dr.', 'Uzm. Dr.', 'Dr. Öğr. Üyesi', 'Doç. Dr.', 'Prof. Dr.', 'İntörn Dr.', 'Hemşire', 'Diğer'];
+
+/// consultant_history tablosundaki bir satır.
+class HistoryEntry {
+  HistoryEntry({required this.id, required this.action, required this.at, this.oldRow, this.newRow});
+  final int id;
+  final String action; // INSERT | UPDATE | DELETE
+  final DateTime at;
+  final Map<String, dynamic>? oldRow;
+  final Map<String, dynamic>? newRow;
+
+  Map<String, dynamic> get row => newRow ?? oldRow ?? const {};
+  String get name => (row['name'] ?? '') as String;
+  String get title => (row['title'] ?? '') as String;
+  String get departmentId => (row['department_id'] ?? '') as String;
+  String get shiftDate => (row['shift_date'] ?? '') as String;
+  String get by => ((newRow ?? oldRow)?['updated_by'] ?? '') as String;
+
+  /// Düzenlemede hangi alanlar değişti (insan okunur).
+  List<String> get changes {
+    if (action != 'UPDATE' || oldRow == null || newRow == null) return const [];
+    const labels = {
+      'name': 'Ad', 'title': 'Unvan', 'phone': 'Telefon', 'extension': 'Dahili',
+      'shift_type': 'Nöbet', 'shift_date': 'Tarih', 'note': 'Not',
+    };
+    return [
+      for (final e in labels.entries)
+        if ('${oldRow![e.key] ?? ''}' != '${newRow![e.key] ?? ''}')
+          '${e.value}: ${oldRow![e.key] ?? '-'} → ${newRow![e.key] ?? '-'}',
+    ];
+  }
+
+  factory HistoryEntry.fromMap(Map<String, dynamic> m) => HistoryEntry(
+        id: (m['id'] as num).toInt(),
+        action: m['action'] as String,
+        at: DateTime.parse(m['at'] as String).toLocal(),
+        oldRow: (m['old_row'] as Map?)?.cast<String, dynamic>(),
+        newRow: (m['new_row'] as Map?)?.cast<String, dynamic>(),
+      );
+}

@@ -5,7 +5,10 @@ import '../data/models.dart';
 import '../data/repo.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../services/reminders.dart';
 import 'admin_screen.dart';
+import 'history_screen.dart';
+import 'invite_screen.dart';
 
 /// "Profil" sekmesi: hesap bilgisi, tema, yönetici işlemleri, çıkış.
 class ProfilePage extends StatelessWidget {
@@ -48,20 +51,43 @@ class ProfilePage extends StatelessWidget {
                 if (me.isAdmin) ...[
                   const SectionLabel('Yönetim'),
                   Card(
-                    child: ListTile(
-                      leading: Badge(
-                        isLabelVisible: pending > 0,
-                        label: Text('$pending'),
-                        child: Icon(Icons.how_to_reg_rounded, color: cs.primary),
+                    child: Column(children: [
+                      ListTile(
+                        leading: Badge(
+                          isLabelVisible: pending > 0,
+                          label: Text('$pending'),
+                          child: Icon(Icons.how_to_reg_rounded, color: cs.primary),
+                        ),
+                        title: const Text('Üyelik onayları', style: TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text(pending > 0 ? '$pending kişi onay bekliyor' : 'Bekleyen başvuru yok'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => Navigator.push(
+                            context, MaterialPageRoute(builder: (_) => AdminScreen(me: me))),
                       ),
-                      title: const Text('Üyelik onayları', style: TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(pending > 0 ? '$pending kişi onay bekliyor' : 'Bekleyen başvuru yok'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => Navigator.push(
-                          context, MaterialPageRoute(builder: (_) => AdminScreen(me: me))),
-                    ),
+                      const Divider(indent: 56),
+                      ListTile(
+                        leading: Icon(Icons.history_rounded, color: cs.primary),
+                        title: const Text('Değişiklik geçmişi', style: TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: const Text('Kim neyi değiştirdi · geri al'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () =>
+                            Navigator.push(context, MaterialPageRoute(builder: (_) => const HistoryScreen())),
+                      ),
+                    ]),
                   ),
                 ],
+                const SectionLabel('Paylaş'),
+                Card(
+                  child: ListTile(
+                    leading: Icon(Icons.qr_code_2_rounded, color: cs.primary),
+                    title: const Text('Davet QR kodu', style: TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: const Text('Servis panosuna asın; okutan kayıt olsun'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const InviteScreen())),
+                  ),
+                ),
+                const SectionLabel('Hatırlatma'),
+                const _ReminderCard(),
                 const SectionLabel('Görünüm'),
                 Card(
                   child: Padding(
@@ -117,6 +143,60 @@ class ProfilePage extends StatelessWidget {
           ),
         ),
       ]),
+    );
+  }
+}
+
+class _ReminderCard extends StatelessWidget {
+  const _ReminderCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final r = Reminders.instance;
+    if (!r.supported) {
+      return Card(
+        child: ListTile(
+          leading: Icon(Icons.notifications_off_outlined, color: cs.outline),
+          title: const Text('Günlük hatırlatma'),
+          subtitle: const Text('Bildirimler Android uygulamasında çalışır.'),
+        ),
+      );
+    }
+    return Card(
+      child: ValueListenableBuilder<bool>(
+        valueListenable: r.enabled,
+        builder: (context, on, _) => Column(children: [
+          SwitchListTile(
+            secondary: Icon(Icons.notifications_active_rounded, color: cs.primary),
+            title: const Text('Günlük hatırlatma', style: TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: const Text('Sık baktığınız bölümler girilmediyse hatırlatır; hepsi doluysa o gün sessiz kalır.'),
+            value: on,
+            onChanged: (v) async {
+              final ok = await r.setEnabled(v);
+              if (!ok && v && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Bildirim izni verilmedi. Telefon ayarlarından açabilirsiniz.')));
+              }
+            },
+          ),
+          if (on) ...[
+            const Divider(indent: 56),
+            ValueListenableBuilder<TimeOfDay>(
+              valueListenable: r.time,
+              builder: (context, t, _) => ListTile(
+                leading: Icon(Icons.schedule_rounded, color: cs.primary),
+                title: const Text('Saat'),
+                trailing: Text(t.format(context), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                onTap: () async {
+                  final picked = await showTimePicker(context: context, initialTime: t);
+                  if (picked != null) await r.setTime(picked);
+                },
+              ),
+            ),
+          ],
+        ]),
+      ),
     );
   }
 }

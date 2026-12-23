@@ -102,6 +102,25 @@ class Repo {
     return rows.map(Consultant.fromMap).toList();
   }
 
+  // ---------------- Değişiklik geçmişi (yönetici) ----------------
+  Future<List<HistoryEntry>> history({int limit = 200}) async {
+    final rows = await _db.from('consultant_history').select().order('at', ascending: false).limit(limit);
+    return rows.map(HistoryEntry.fromMap).toList();
+  }
+
+  Future<String> restore(int historyId) async {
+    final r = await _db.rpc('restore_consultant', params: {'history_id': historyId});
+    return '$r';
+  }
+
+  // ---------------- Toplu yükleme ----------------
+  Future<void> insertMany(List<Consultant> list) async {
+    for (var i = 0; i < list.length; i += 200) {
+      final chunk = list.sublist(i, i + 200 > list.length ? list.length : i + 200);
+      await _db.from('consultants').insert(chunk.map((c) => c.toMap()).toList());
+    }
+  }
+
   Future<void> addDepartment(String name, String category, {String? parentId}) async {
     await _db.from('departments').insert({
       'name': name.trim(),

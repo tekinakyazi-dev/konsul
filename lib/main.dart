@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
 import 'data/favorites.dart';
+import 'services/reminders.dart';
 import 'screens/auth_gate.dart';
 import 'theme.dart';
 
@@ -15,6 +16,7 @@ Future<void> main() async {
   await loadFavorites();
   await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseKey);
   runApp(const KonsulApp());
+  Reminders.instance.init();
 }
 
 class KonsulApp extends StatelessWidget {
