@@ -12,6 +12,16 @@ Android (Play Store) ve Web'de çalışan, gerçek zamanlı nöbetçi konsültan
 | Paket adı | `com.konsulrehber.app` |
 | Uygulama adı / ikon | Konsül / yeşil zemin üzerine beyaz artı |
 
+## Yeni özellikler (v1.0.15)
+- **Pano sekmesi:** bugünkü doluluk, son 14 gün grafiği, katkı sıralaması, son 7 günde hiç girilmeyen bölümler, nöbet türleri.
+- **Sık baktıklarım:** bölüm kartındaki yıldızla en üste sabitleme.
+- **İletişim menüsü:** hekime dokununca Ara, SMS, WhatsApp, Kopyala.
+- **Excel'den toplu yükleme:** Giriş → "Excel'den toplu yükle". Şablon: `Konsul-Nobet-Sablonu.xlsx`. CSV de olur.
+- **Günlük hatırlatma (Android):** Profil → Hatırlatma. Sık baktığınız bölümlerin hepsi girildiyse o gün bildirim gelmez.
+- **Ana ekran widget'ı (Android):** ana ekrana basılı tutun → Widget'lar → Konsül. Uygulama her açıldığında güncellenir.
+- **Değişiklik geçmişi (yönetici):** Profil → Değişiklik geçmişi → Geri al. **Kurulum:** Supabase → konsul projesi → SQL Editor'de `supabase/gecmis.sql` dosyasını bir kez çalıştırın.
+- **Davet QR kodu:** Profil → Davet QR kodu; yazdırıp panoya asın.
+
 ## Hesaplar ve yönetici onayı
 - Uygulamayı yalnızca **kayıt olup yönetici tarafından onaylanan** kişiler kullanabilir.
 - **İlk kayıt olan kişi otomatik olarak yönetici olur.** Uygulamayı dağıtmadan önce ilk hesabı siz açın.
