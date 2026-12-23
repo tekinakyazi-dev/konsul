@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:excel/excel.dart' as xl;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../services/xlsx_reader.dart';
 import '../util.dart';
 import '../widgets/common.dart';
 
@@ -115,19 +115,7 @@ class _ImportScreenState extends State<ImportScreen> {
     }
   }
 
-  List<List<String>> _readXlsx(List<int> bytes) {
-    final book = xl.Excel.decodeBytes(bytes);
-    final sheet = book.tables.values.first;
-    String cell(xl.Data? d) {
-      final v = d?.value;
-      if (v == null) return '';
-      if (v is xl.DateCellValue) return '${v.day}.${v.month}.${v.year}';
-      if (v is xl.DateTimeCellValue) return '${v.day}.${v.month}.${v.year}';
-      return v.toString().trim();
-    }
-
-    return [for (final row in sheet.rows) row.map(cell).toList()];
-  }
+  List<List<String>> _readXlsx(List<int> bytes) => readXlsx(bytes);
 
   List<List<String>> _readCsv(List<int> bytes) {
     var text = utf8.decode(bytes, allowMalformed: true);

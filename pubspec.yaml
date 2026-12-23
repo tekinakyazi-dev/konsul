@@ -18,7 +18,8 @@ dependencies:
   timezone: any
   home_widget: ^0.7.0
   file_picker: ^10.0.0
-  excel: ^4.0.6
+  archive: any
+  xml: any
   qr_flutter: ^4.1.0
   intl: any
 
