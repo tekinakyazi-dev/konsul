@@ -53,9 +53,10 @@ class InviteScreen extends StatelessWidget {
                       data: AppConfig.webUrl,
                       size: 230,
                       backgroundColor: Colors.white,
-                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.circle, color: brandDeep),
+                      errorCorrectionLevel: QrErrorCorrectLevel.M,
+                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: brandDeep),
                       dataModuleStyle: const QrDataModuleStyle(
-                          dataModuleShape: QrDataModuleShape.circle, color: brandDeep),
+                          dataModuleShape: QrDataModuleShape.square, color: brandDeep),
                     ),
                   ),
                   Text('Kamerayla okutun, kayıt olun',
