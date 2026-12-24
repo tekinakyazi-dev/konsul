@@ -103,7 +103,9 @@ class _BoardPageState extends State<BoardPage> {
               ),
               SliverToBoxAdapter(
                 child: _Constrained(
-                  child: SingleChildScrollView(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.fromLTRB(0, 16, 0, 0),
                     child: Row(spacing: 8, children: [
@@ -115,11 +117,19 @@ class _BoardPageState extends State<BoardPage> {
                           onSelected: (_) => setState(() => _cat = c),
                         ),
                     ]),
+                    ),
                   ),
                 ),
               ),
               if (!loaded)
-                const SliverToBoxAdapter(child: _Constrained(child: SizedBox(height: 480, child: SkeletonList())))
+                const SliverToBoxAdapter(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: 860),
+                      child: SizedBox(height: 480, child: SkeletonList()),
+                    ),
+                  ),
+                )
               else ...[
               if (favCards.isNotEmpty) ...[
                 SliverToBoxAdapter(

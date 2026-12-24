@@ -172,6 +172,8 @@ void main() {
   shot('04-iletisim', Shell(me: me), act: (t) => t.tap(find.textContaining('Örnek Yılmaz', findRichText: true).first));
   shot('05-giris', Shell(me: me), act: (t) => tab(t, 'Giriş'));
   shot('06-pano', Shell(me: me), act: (t) => tab(t, 'Pano'));
+  shot('14-pano-alt', Shell(me: me), size: const Size(412, 1900), act: (t) => tab(t, 'Pano'));
+  shot('15-guncel-uzun', Shell(me: me), size: const Size(412, 1900));
   shot('07-profil', Shell(me: me), act: (t) => tab(t, 'Profil'));
   shot('08-bolum', DepartmentScreen(dep: deps.first, initialDate: currentShiftDate()));
   shot('09-uye-girisi', const LoginScreen());
