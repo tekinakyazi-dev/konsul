@@ -97,7 +97,7 @@ class _Message extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(AppConfig.appName,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800, color: cs.primary)),
+                        fontWeight: FontWeight.w700, color: cs.primary)),
                 const SizedBox(height: 28),
                 Icon(icon, size: 56, color: cs.primary),
                 const SizedBox(height: 16),

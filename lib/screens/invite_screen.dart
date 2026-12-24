@@ -25,13 +25,8 @@ class InviteScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF0E7C75), brandSeed, brandDeep],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(32),
-                  boxShadow: [BoxShadow(color: brandSeed.withValues(alpha: 0.35), blurRadius: 30, offset: const Offset(0, 14))],
+                  color: brandSeed,
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Column(spacing: 14, children: [
                   Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 10, children: [
@@ -42,7 +37,7 @@ class InviteScreen extends StatelessWidget {
                       child: const Icon(Icons.add_rounded, color: brandSeed, size: 30),
                     ),
                     Text(AppConfig.appName,
-                        style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                        style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
                   ]),
                   Text('Nöbetçi konsültanlar cebinizde',
                       style: t.titleSmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
@@ -60,7 +55,7 @@ class InviteScreen extends StatelessWidget {
                     ),
                   ),
                   Text('Kamerayla okutun, kayıt olun',
-                      style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                      style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
                   Text('Kaydınız yönetici onayından sonra açılır.',
                       style: TextStyle(color: Colors.white.withValues(alpha: 0.8))),
                 ]),

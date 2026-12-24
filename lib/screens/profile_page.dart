@@ -21,24 +21,18 @@ class ProfilePage extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       body: ListView(padding: EdgeInsets.zero, children: [
-        GradientHeader(
+        PageHeader(
           title: me.display,
           subtitle: [me.department, me.email].where((s) => s.isNotEmpty).join(' · '),
-          trailing: Container(
-            padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: PersonAvatar(name: me.fullName, size: 58),
-          ),
+          trailing: PersonAvatar(name: me.fullName, size: 52),
           children: [
             if (me.isAdmin)
               Align(
                 alignment: Alignment.centerLeft,
-                child: const Chip(
-                  avatar: Icon(Icons.verified_user_rounded, size: 18, color: brandDeep),
-                  label: Text('Yönetici', style: TextStyle(color: brandDeep)),
-                  backgroundColor: Colors.white,
-                  side: BorderSide.none,
-                ),
+                child: const Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [
+                  Icon(Icons.verified_user_rounded, size: 18, color: Colors.white),
+                  Text('Yönetici', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                ]),
               ),
           ],
         ),
@@ -137,7 +131,7 @@ class ProfilePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 24),
                 Text('${AppConfig.appName} · ${AppConfig.slogan}',
-                    textAlign: TextAlign.center, style: TextStyle(color: cs.outline, fontSize: 12)),
+                    textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
               ]),
             ),
           ),
@@ -187,7 +181,7 @@ class _ReminderCard extends StatelessWidget {
               builder: (context, t, _) => ListTile(
                 leading: Icon(Icons.schedule_rounded, color: cs.primary),
                 title: const Text('Saat'),
-                trailing: Text(t.format(context), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                trailing: Text(t.format(context), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                 onTap: () async {
                   final picked = await showTimePicker(context: context, initialTime: t);
                   if (picked != null) await r.setTime(picked);

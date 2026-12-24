@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Konsül tema v2
-/// Renk: derin petrol yeşili zemin + nane vurgusu; kategori renkleri renk körlüğü
-/// testinden geçmiş üçlü (Dahili turkuaz, Cerrahi turuncu, Destek mor).
-/// Yazı: Plus Jakarta Sans (yuvarlak, modern, Türkçe karakterleri tam).
+/// Konsül tema v3
+/// Marka rengi düz petrol yeşili; renk yalnızca anlam taşıdığı yerde kullanılır:
+/// yeşil = ara / girildi, kırmızı = hata, sarı = sabitlenen bölüm.
+/// Yazı: Plus Jakarta Sans (Türkçe karakterleri tam).
 const brandSeed = Color(0xFF0B6E69);
 const brandDeep = Color(0xFF053F3C);
-const brandMint = Color(0xFF5EEAD4);
-const callGreen = Color(0xFF16A34A);
+const callGreen = Color(0xFF15803D);
+const pinYellow = Color(0xFFF5B301);
 
 /// Uygulama genelinde tema modu (Sistem / Açık / Koyu), cihazda saklanır.
 final themeMode = ValueNotifier<ThemeMode>(ThemeMode.system);
@@ -44,7 +44,7 @@ ThemeData buildTheme(Brightness b) {
     onPrimaryContainer: light ? const Color(0xFF053F3C) : const Color(0xFFB8F3EA),
   );
   final card = cs.surfaceContainerHigh;
-  final radius = BorderRadius.circular(16);
+  final radius = BorderRadius.circular(12);
 
   final base = ThemeData(useMaterial3: true, colorScheme: cs, brightness: b, fontFamily: 'PlusJakartaSans');
   final text = base.textTheme;
@@ -66,7 +66,7 @@ ThemeData buildTheme(Brightness b) {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: cs.onSurface),
+      titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 20, color: cs.onSurface),
     ),
     cardTheme: CardThemeData(
       color: card,
@@ -74,7 +74,7 @@ ThemeData buildTheme(Brightness b) {
       margin: EdgeInsets.zero,
       shadowColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: cs.outlineVariant.withValues(alpha: light ? 0.35 : 0.18)),
       ),
     ),
@@ -91,7 +91,7 @@ ThemeData buildTheme(Brightness b) {
       style: FilledButton.styleFrom(
         minimumSize: const Size(0, 52),
         shape: RoundedRectangleBorder(borderRadius: radius),
-        textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w800, fontSize: 15),
+        textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -115,8 +115,8 @@ ThemeData buildTheme(Brightness b) {
       foregroundColor: cs.onPrimary,
       elevation: 2,
       highlightElevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      extendedTextStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      extendedTextStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
     ),
     chipTheme: ChipThemeData(
       shape: const StadiumBorder(),
@@ -140,7 +140,8 @@ ThemeData buildTheme(Brightness b) {
             color: s.contains(WidgetState.selected) ? cs.onPrimaryContainer : cs.onSurfaceVariant,
           )),
       labelTextStyle: WidgetStateProperty.resolveWith((s) => text.labelMedium?.copyWith(
-            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+            fontSize: 12,
+            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w600,
           )),
     ),
     navigationRailTheme: NavigationRailThemeData(
@@ -149,17 +150,17 @@ ThemeData buildTheme(Brightness b) {
       indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       selectedIconTheme: IconThemeData(color: cs.onPrimaryContainer),
       unselectedIconTheme: IconThemeData(color: cs.onSurfaceVariant),
-      selectedLabelTextStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: cs.onSurface),
+      selectedLabelTextStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurface),
       unselectedLabelTextStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurfaceVariant),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: card,
       showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
@@ -171,20 +172,10 @@ ThemeData buildTheme(Brightness b) {
   );
 }
 
-/// Sayfa başlarındaki degrade alan.
-BoxDecoration headerDecoration(ColorScheme cs) => BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: cs.brightness == Brightness.light
-            ? const [Color(0xFF0E7C75), brandSeed, brandDeep]
-            : const [Color(0xFF0F5652), Color(0xFF0A3B38), Color(0xFF06211F)],
-        stops: const [0, 0.45, 1],
-      ),
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
-    );
+/// Sayfa başlığının zemini.
+Color headerColor(ColorScheme cs) => cs.brightness == Brightness.light ? brandSeed : const Color(0xFF0C2B29);
 
-/// Kategori renkleri (renk körlüğü ve kontrast testinden geçmiş; açık/koyu ayrı).
+/// Pano grafiklerindeki kategori renkleri (renk körlüğü ve kontrast testinden geçmiş; açık/koyu ayrı).
 Color categoryColor(ColorScheme cs, String category) {
   final light = cs.brightness == Brightness.light;
   return switch (category) {
@@ -192,18 +183,4 @@ Color categoryColor(ColorScheme cs, String category) {
     'Destek' => light ? const Color(0xFF6C5CE0) : const Color(0xFF8E7DF5),
     _ => light ? const Color(0xFF008A7E) : const Color(0xFF14A99B),
   };
-}
-
-/// Kişiye özel, isimden türeyen sabit avatar rengi.
-const _personHues = [
-  Color(0xFF0EA5A4), Color(0xFF6366F1), Color(0xFFF59E0B), Color(0xFFEC4899),
-  Color(0xFF10B981), Color(0xFF3B82F6), Color(0xFFEF6C3C), Color(0xFF8B5CF6),
-];
-
-Color personColor(String name) {
-  var h = 0;
-  for (final c in name.codeUnits) {
-    h = (h * 31 + c) & 0x7fffffff;
-  }
-  return _personHues[h % _personHues.length];
 }

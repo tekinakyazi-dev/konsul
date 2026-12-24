@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../data/repo.dart';
-import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/consultant_form.dart';
 import '../widgets/date_bar.dart';
@@ -32,13 +31,12 @@ class _DepartmentScreenState extends State<DepartmentScreen> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final color = categoryColor(cs, widget.dep.category);
     return Scaffold(
       appBar: AppBar(
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.dep.name),
           Text(widget.parentName != null ? '${widget.parentName} yan dalı' : '${widget.dep.category} · konsültan girişi',
-              style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700)),
+              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant, fontWeight: FontWeight.w500)),
         ]),
       ),
       floatingActionButton: FloatingActionButton.extended(

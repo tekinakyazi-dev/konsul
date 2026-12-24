@@ -25,12 +25,12 @@ class RingStat extends StatelessWidget {
             painter: _RingPainter(v, color, cs.surfaceContainerHighest),
             child: Center(
               child: Text('${(v * 100).round()}%',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
             ),
           ),
         ),
       ),
-      Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+      Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
       Text(caption, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
     ]);
   }
@@ -99,7 +99,7 @@ class _BarChartState extends State<BarChart> {
         child: Text(
           sel == null ? 'Bir sütuna dokunun' : widget.tooltip(sel),
           key: ValueKey(sel),
-          style: TextStyle(fontWeight: FontWeight.w800, color: cs.onSurface),
+          style: TextStyle(fontWeight: FontWeight.w700, color: cs.onSurface),
         ),
       ),
       LayoutBuilder(builder: (context, c) {
@@ -205,7 +205,7 @@ class _BarPainter extends CustomPainter {
       {double width = 40, TextAlign align = TextAlign.left, bool bold = false}) {
     final tp = TextPainter(
       text: TextSpan(
-          text: s, style: TextStyle(fontSize: size, color: color, fontWeight: bold ? FontWeight.w800 : FontWeight.w500)),
+          text: s, style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, color: color, fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
       textAlign: align,
       textDirection: TextDirection.ltr,
     )..layout(minWidth: width, maxWidth: width);
@@ -249,7 +249,7 @@ class MeterRow extends StatelessWidget {
                 child: Text(label,
                     maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
               ),
-              Text(valueLabel ?? '$value', style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(valueLabel ?? '$value', style: const TextStyle(fontWeight: FontWeight.w700)),
             ]),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),

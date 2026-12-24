@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -44,23 +45,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF14A99B), Color(0xFF0B6E69), Color(0xFF053F3C)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(22),
-                        boxShadow: [
-                          BoxShadow(color: cs.primary.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10)),
-                        ],
+                        color: brandSeed,
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Icon(Icons.add, size: 52, color: cs.onPrimary),
+                      child: const Icon(Icons.add, size: 52, color: Colors.white),
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(AppConfig.appName,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
                   Text(AppConfig.slogan,
                       textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
                   const SizedBox(height: 24),
@@ -120,6 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       labelText: 'Şifre',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
+                        tooltip: _hide ? 'Şifreyi göster' : 'Şifreyi gizle',
                         icon: Icon(_hide ? Icons.visibility : Icons.visibility_off),
                         onPressed: () => setState(() => _hide = !_hide),
                       ),

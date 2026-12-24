@@ -33,8 +33,8 @@ class _BoardPageState extends State<BoardPage> {
         valueListenable: favorites,
         builder: (context, favs, _) => DayData(
           date: widget.date,
-          loading: const SkeletonList(top: 260),
-          builder: (context, deps, byDep) {
+          loading: const SkeletonList(top: 200),
+          builder: (context, deps, byDep, loaded) {
             bool hasC(Department d) => (byDep[d.id] ?? []).isNotEmpty;
             bool match(Department d) =>
                 _q.isEmpty || norm(d.name).contains(_q) || (byDep[d.id] ?? []).any((c) => norm(c.name).contains(_q));
@@ -61,7 +61,7 @@ class _BoardPageState extends State<BoardPage> {
                 if (!hasC(d) && !favs.contains(d.id) && (parentHit || match(d))) empty.add(d);
               }
             }
-            if (sameDay(widget.date, currentShiftDate())) {
+            if (loaded && sameDay(widget.date, currentShiftDate())) {
               WidgetsBinding.instance.addPostFrameCallback((_) => WidgetSync.update(widget.date, deps, byDep));
             }
             final filled = deps.where(hasC).length;
@@ -72,35 +72,27 @@ class _BoardPageState extends State<BoardPage> {
                 .whereType<DateTime>()
                 .fold<DateTime?>(null, (a, b) => a == null || b.isAfter(a) ? b : a);
 
-            Widget card(int i, (Department, List<Department>, bool) e) => _Constrained(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: FadeSlideIn(
-                      index: i,
-                      child: _DeptCard(
-                        dep: e.$1,
-                        own: e.$3 ? (byDep[e.$1.id] ?? const []) : const [],
-                        subs: [for (final k in e.$2) (k, byDep[k.id] ?? const <Consultant>[])],
-                        favs: favs,
-                      ),
-                    ),
+            Widget card((Department, List<Department>, bool) e) => _Constrained(
+                  child: _DeptBlock(
+                    dep: e.$1,
+                    own: e.$3 ? (byDep[e.$1.id] ?? const []) : const [],
+                    subs: [for (final k in e.$2) (k, byDep[k.id] ?? const <Consultant>[])],
+                    favs: favs,
                   ),
                 );
 
             return CustomScrollView(slivers: [
               SliverToBoxAdapter(
-                child: GradientHeader(
+                child: PageHeader(
                   title: 'Nöbetçi konsültanlar',
-                  subtitle: 'Bölüm bölüm, canlı güncellenir',
+                  subtitle: !loaded
+                      ? 'Liste yükleniyor…'
+                      : [
+                          '$total hekim',
+                          '$filled / ${deps.length} bölüm girildi',
+                          if (last != null) 'son giriş ${DateFormat('HH:mm', 'tr_TR').format(last)}',
+                        ].join(' · '),
                   children: [
-                    Wrap(spacing: 8, runSpacing: 8, children: [
-                      HeaderStat(icon: Icons.groups_rounded, label: '$total hekim'),
-                      HeaderStat(icon: Icons.apartment_rounded, label: '$filled / ${deps.length} bölüm'),
-                      if (last != null)
-                        HeaderStat(
-                            icon: Icons.update_rounded,
-                            label: 'Son ${DateFormat('HH:mm', 'tr_TR').format(last)}'),
-                    ]),
                     DateBar(date: widget.date, onChanged: widget.onDate, onDark: true),
                     HeaderSearch(
                       hint: 'Bölüm veya hekim ara',
@@ -117,9 +109,6 @@ class _BoardPageState extends State<BoardPage> {
                     child: Row(spacing: 8, children: [
                       for (final c in ['Tümü', ...categories])
                         ChoiceChip(
-                          avatar: c == 'Tümü'
-                              ? null
-                              : CircleAvatar(radius: 5, backgroundColor: categoryColor(cs, c)),
                           label: Text(c == 'Destek' ? 'Destek / Lab' : c),
                           selected: _cat == c,
                           showCheckmark: false,
@@ -129,13 +118,16 @@ class _BoardPageState extends State<BoardPage> {
                   ),
                 ),
               ),
+              if (!loaded)
+                const SliverToBoxAdapter(child: _Constrained(child: SizedBox(height: 480, child: SkeletonList())))
+              else ...[
               if (favCards.isNotEmpty) ...[
                 SliverToBoxAdapter(
                   child: _Constrained(
-                    child: SectionLabel('Sık baktıklarım', color: const Color(0xFFF5B301)),
+                    child: SectionLabel('Sık baktıklarım'),
                   ),
                 ),
-                SliverList.builder(itemCount: favCards.length, itemBuilder: (_, i) => card(i, favCards[i])),
+                SliverList.builder(itemCount: favCards.length, itemBuilder: (_, i) => card(favCards[i])),
                 if (shown.isNotEmpty)
                   SliverToBoxAdapter(child: _Constrained(child: SectionLabel('Tüm nöbetçiler'))),
               ],
@@ -151,7 +143,7 @@ class _BoardPageState extends State<BoardPage> {
                 ),
               SliverList.builder(
                 itemCount: shown.length,
-                itemBuilder: (_, i) => card(i + favCards.length, shown[i]),
+                itemBuilder: (_, i) => card(shown[i]),
               ),
               if (favs.isEmpty && shown.isNotEmpty)
                 SliverToBoxAdapter(
@@ -162,7 +154,7 @@ class _BoardPageState extends State<BoardPage> {
                         Icon(Icons.star_outline_rounded, size: 18, color: cs.outline),
                         Expanded(
                           child: Text('İpucu: Sık baktığınız bölümün yıldızına dokunun, en üste sabitlensin.',
-                              style: TextStyle(fontSize: 12.5, color: cs.outline)),
+                              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
                         ),
                       ]),
                     ),
@@ -188,12 +180,12 @@ class _BoardPageState extends State<BoardPage> {
                     child: Wrap(spacing: 8, runSpacing: 8, children: [
                       for (final d in empty)
                         Chip(
-                          avatar: Icon(Icons.remove_circle_outline, size: 16, color: cs.outline),
                           label: Text(d.name, style: TextStyle(color: cs.onSurfaceVariant)),
                         ),
                     ]),
                   ),
                 ),
+              ],
               const SliverToBoxAdapter(child: SizedBox(height: 32)),
             ]);
           },
@@ -215,8 +207,9 @@ class _Constrained extends StatelessWidget {
       );
 }
 
-class _DeptCard extends StatelessWidget {
-  const _DeptCard({required this.dep, required this.own, required this.subs, required this.favs});
+/// Bir bölüm: adı, sabitleme yıldızı, altında nöbetçileri ve yan dalları.
+class _DeptBlock extends StatelessWidget {
+  const _DeptBlock({required this.dep, required this.own, required this.subs, required this.favs});
   final Department dep;
   final List<Consultant> own;
   final List<(Department, List<Consultant>)> subs;
@@ -225,93 +218,47 @@ class _DeptCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final color = categoryColor(cs, dep.category);
-    final rows = <Widget>[];
+    final t = Theme.of(context).textTheme;
 
-    Widget star(Department d, {double size = 22}) {
+    Widget heading(Department d, {bool sub = false}) {
       final on = favs.contains(d.id);
-      return IconButton(
-        visualDensity: VisualDensity.compact,
-        tooltip: on ? 'Sabitlemeyi kaldır' : 'En üste sabitle',
-        onPressed: () => toggleFavorite(d.id),
-        icon: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded,
-            size: size, color: on ? const Color(0xFFF5B301) : cs.outline),
-      );
+      return Row(children: [
+        Expanded(
+          child: Text(d.name,
+              style: sub
+                  ? t.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: cs.onSurfaceVariant)
+                  : t.titleMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 17, color: cs.primary)),
+        ),
+        IconButton(
+          tooltip: on ? '${d.name}: sabitlemeyi kaldır' : '${d.name}: en üste sabitle',
+          onPressed: () => toggleFavorite(d.id),
+          icon: Icon(on ? Icons.star_rounded : Icons.star_outline_rounded,
+              size: 24, color: on ? pinYellow : cs.onSurfaceVariant),
+        ),
+      ]);
     }
 
-    Widget emptyLine() => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(spacing: 8, children: [
-            Icon(Icons.hourglass_empty_rounded, size: 18, color: cs.error),
-            Text('Bu gün için henüz girilmedi', style: TextStyle(color: cs.error, fontWeight: FontWeight.w600)),
-          ]),
-        );
+    final missing = Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text('Bu gün için henüz girilmedi', style: TextStyle(color: cs.error, fontWeight: FontWeight.w600)),
+    );
 
-    void addRows(List<Consultant> list, String deptName) {
-      for (var i = 0; i < list.length; i++) {
-        if (i > 0) rows.add(const Divider(indent: 58));
-        rows.add(ConsultantRow(c: list[i], department: deptName));
-      }
-    }
-
-    if (own.isNotEmpty) {
-      addRows(own, dep.name);
-    } else if (favs.contains(dep.id) && subs.isEmpty) {
-      rows.add(emptyLine());
-    }
-    for (final (sub, list) in subs) {
-      rows.add(Container(
-        margin: EdgeInsets.only(top: rows.isEmpty ? 4 : 12, bottom: 2),
-        padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(12)),
-        child: Row(spacing: 6, children: [
-          Icon(Icons.subdirectory_arrow_right_rounded, size: 18, color: color),
-          Expanded(child: Text(sub.name, style: const TextStyle(fontWeight: FontWeight.w800))),
-          star(sub, size: 19),
-        ]),
-      ));
-      if (list.isEmpty) {
-        rows.add(emptyLine());
-      } else {
-        addRows(list, '${dep.name} · ${sub.name}');
-      }
-    }
-    final count = own.length + subs.fold<int>(0, (a, s) => a + s.$2.length);
-
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return Container(
+      padding: const EdgeInsets.only(bottom: 6),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.6)))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: [color.withValues(alpha: 0.14), color.withValues(alpha: 0.0)]),
+        heading(dep),
+        for (final c in own) ConsultantRow(c: c, department: dep.name),
+        if (own.isEmpty && favs.contains(dep.id) && subs.isEmpty) missing,
+        for (final (sub, list) in subs)
+          Padding(
+            padding: const EdgeInsets.only(left: 16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              heading(sub, sub: true),
+              if (list.isEmpty) missing,
+              for (final c in list) ConsultantRow(c: c, department: '${dep.name} · ${sub.name}'),
+            ]),
           ),
-          child: Row(spacing: 10, children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(11)),
-              child: Icon(switch (dep.category) {
-                'Cerrahi' => Icons.healing_rounded,
-                'Destek' => Icons.biotech_rounded,
-                _ => Icons.medical_services_rounded,
-              }, color: Colors.white, size: 19),
-            ),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(dep.name,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                Text('${dep.category} · $count nöbetçi',
-                    style: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600, fontSize: 12)),
-              ]),
-            ),
-            star(dep),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 2, 12, 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
-        ),
       ]),
     );
   }

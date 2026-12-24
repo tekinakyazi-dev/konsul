@@ -26,7 +26,6 @@ class _ManagePageState extends State<ManagePage> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addDepartment(context, _lastDeps),
@@ -35,7 +34,7 @@ class _ManagePageState extends State<ManagePage> {
       ),
       body: DayData(
         date: widget.date,
-        builder: (context, deps, byDep) {
+        builder: (context, deps, byDep, loaded) {
           _lastDeps = deps;
           final done = deps.where((d) => (byDep[d.id] ?? []).isNotEmpty).length;
           final ratio = deps.isEmpty ? 0.0 : done / deps.length;
@@ -67,33 +66,25 @@ class _ManagePageState extends State<ManagePage> {
               }
             }
             if (tiles.isEmpty) continue;
-            items.add(SectionLabel('$cat bölümler', color: categoryColor(cs, cat)));
+            items.add(SectionLabel('$cat bölümler'));
             items.add(Card(clipBehavior: Clip.antiAlias, child: Column(children: tiles)));
           }
 
           return CustomScrollView(slivers: [
             SliverToBoxAdapter(
-              child: GradientHeader(
+              child: PageHeader(
                 title: 'Konsültan girişi',
-                subtitle: 'Bölüm seçip nöbetçiyi ekleyin; herkes anında görür',
-                trailing: SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: Stack(alignment: Alignment.center, children: [
-                    SizedBox.expand(
-                      child: CircularProgressIndicator(
-                        value: ratio,
-                        strokeWidth: 6,
-                        color: Colors.white,
-                        backgroundColor: Colors.white.withValues(alpha: 0.2),
-                        strokeCap: StrokeCap.round,
-                      ),
-                    ),
-                    Text('${(ratio * 100).round()}%',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                  ]),
-                ),
+                subtitle: loaded ? '$done / ${deps.length} bölüm girildi' : 'Liste yükleniyor…',
                 children: [
+                  ExcludeSemantics(
+                    child: LinearProgressIndicator(
+                      value: loaded ? ratio : 0,
+                      minHeight: 6,
+                      color: Colors.white,
+                      backgroundColor: Colors.white.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
                   DateBar(date: widget.date, onChanged: widget.onDate, onDark: true),
                   HeaderSearch(hint: 'Bölüm ara', onChanged: (v) => setState(() => _q = norm(v.trim()))),
                 ],
@@ -116,8 +107,8 @@ class _ManagePageState extends State<ManagePage> {
                       showSelectedIcon: false,
                       segments: [
                         ButtonSegment(value: 'all', label: Text('Tümü (${deps.length})')),
-                        ButtonSegment(value: 'missing', label: Text('Eksik (${deps.length - done})')),
-                        ButtonSegment(value: 'done', label: Text('Girilen ($done)')),
+                        ButtonSegment(value: 'missing', label: Text(loaded ? 'Eksik (${deps.length - done})' : 'Eksik')),
+                        ButtonSegment(value: 'done', label: Text(loaded ? 'Girilen ($done)' : 'Girilen')),
                       ],
                       selected: {_filter},
                       onSelectionChanged: (s) => setState(() => _filter = s.first),
@@ -127,7 +118,9 @@ class _ManagePageState extends State<ManagePage> {
                 ),
               ),
             ),
-            if (items.isEmpty)
+            if (!loaded)
+              const SliverToBoxAdapter(child: SizedBox(height: 480, child: SkeletonList()))
+            else if (items.isEmpty)
               SliverToBoxAdapter(
                 child: EmptyState(
                   icon: _filter == 'missing' ? Icons.verified_rounded : Icons.search_off_rounded,
@@ -135,7 +128,7 @@ class _ManagePageState extends State<ManagePage> {
                   text: _filter == 'missing' ? 'Bu nöbet günü için eksik bölüm kalmadı.' : null,
                 ),
               ),
-            SliverToBoxAdapter(
+            if (loaded) SliverToBoxAdapter(
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 860),
@@ -223,28 +216,20 @@ class _DeptTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final has = count > 0;
     final sub = parent != null;
-    final status = has ? '$count konsültan girildi' : 'Henüz girilmedi';
+    final status = has ? '$count konsültan girildi' : 'Girilmedi';
     return ListTile(
       dense: sub,
       contentPadding: EdgeInsets.fromLTRB(sub ? 34 : 14, sub ? 0 : 4, 14, sub ? 0 : 4),
-      leading: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-        if (sub) Icon(Icons.subdirectory_arrow_right_rounded, size: 18, color: cs.outline),
-        Container(
-          width: sub ? 30 : 38,
-          height: sub ? 30 : 38,
-          decoration: BoxDecoration(
-            color: has ? const Color(0xFF16A34A).withValues(alpha: 0.14) : cs.errorContainer.withValues(alpha: 0.7),
-            borderRadius: BorderRadius.circular(sub ? 9 : 12),
-          ),
-          child: Icon(has ? Icons.check_rounded : Icons.priority_high_rounded,
-              color: has ? const Color(0xFF16A34A) : cs.error, size: sub ? 18 : 22),
-        ),
+      leading: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(has ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+            color: has ? (cs.brightness == Brightness.light ? callGreen : const Color(0xFF4ADE80)) : cs.onSurfaceVariant,
+            size: 24),
       ]),
       title: Text(dep.name,
-          style: TextStyle(fontWeight: sub ? FontWeight.w600 : FontWeight.w800, fontSize: sub ? 14.5 : 16)),
+          style: TextStyle(fontWeight: sub ? FontWeight.w600 : FontWeight.w700, fontSize: sub ? 14.5 : 16)),
       subtitle: Text(
         !sub && subCount > 0 ? '$status · $subCount yan dal' : status,
-        style: TextStyle(color: has ? cs.onSurfaceVariant : cs.error),
+        style: TextStyle(color: cs.onSurfaceVariant),
       ),
       trailing: Icon(has ? Icons.edit_rounded : Icons.person_add_alt_1_rounded, color: cs.primary, size: sub ? 20 : 24),
       onTap: () => Navigator.push(

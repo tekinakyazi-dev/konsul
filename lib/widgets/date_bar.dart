@@ -28,7 +28,7 @@ class DateBar extends StatelessWidget {
     final isCurrent = sameDay(date, currentShiftDate());
 
     return Container(
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
       child: Row(children: [
         IconButton(
           tooltip: 'Önceki gün',
@@ -51,8 +51,8 @@ class DateBar extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Column(children: [
-                Text(_relative(), style: TextStyle(fontSize: 12, color: fg.withValues(alpha: 0.75))),
-                Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: fg)),
+                Text(_relative(), style: TextStyle(fontSize: 12, color: fg.withValues(alpha: 0.88))),
+                Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: fg)),
               ]),
             ),
           ),

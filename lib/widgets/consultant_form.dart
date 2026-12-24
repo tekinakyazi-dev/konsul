@@ -51,7 +51,7 @@ class _ConsultantFormState extends State<_ConsultantForm> {
         key: _form,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
           Text(widget.existing == null ? 'Konsültan ekle' : 'Konsültanı düzenle',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
           Text('Nöbet türü', style: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final s in shiftTypes)

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 
 /// Yönetici: kim, neyi, ne zaman değiştirdi; tek dokunuşla geri alma.
@@ -124,7 +125,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           Padding(
                             padding: const EdgeInsets.only(top: 12),
                             child: Text('Son ${all.length} değişiklik gösteriliyor.',
-                                textAlign: TextAlign.center, style: TextStyle(color: cs.outline, fontSize: 12)),
+                                textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
                           ),
                         ]),
                       ),
@@ -150,25 +151,20 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final (IconData icon, Color color, String verb) = switch (h.action) {
-      'INSERT' => (Icons.add_circle_rounded, const Color(0xFF16A34A), 'ekledi'),
+      'INSERT' => (Icons.add_circle_rounded, cs.brightness == Brightness.light ? callGreen : const Color(0xFF4ADE80), 'ekledi'),
       'DELETE' => (Icons.remove_circle_rounded, cs.error, 'sildi'),
-      _ => (Icons.edit_rounded, const Color(0xFFE08A00), 'düzenledi'),
+      _ => (Icons.edit_rounded, cs.onSurfaceVariant, 'düzenledi'),
     };
     final when = DateFormat('d MMM HH:mm', 'tr_TR').format(h.at);
     final shift = h.shiftDate.isEmpty ? '' : DateFormat('d MMM', 'tr_TR').format(DateTime.parse(h.shiftDate));
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-          child: Icon(icon, color: color, size: 22),
-        ),
+        Icon(icon, color: color, size: 24),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 3, children: [
             Text.rich(TextSpan(children: [
-              TextSpan(text: h.by.isEmpty ? 'Biri' : h.by, style: const TextStyle(fontWeight: FontWeight.w800)),
+              TextSpan(text: h.by.isEmpty ? 'Biri' : h.by, style: const TextStyle(fontWeight: FontWeight.w700)),
               TextSpan(text: ' $verb'),
             ])),
             Text('${h.title} ${h.name}', style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -176,7 +172,7 @@ class _Row extends StatelessWidget {
                 style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
             for (final c in h.changes)
               Text(c, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5, fontStyle: FontStyle.italic)),
-            Text(when, style: TextStyle(color: cs.outline, fontSize: 12)),
+            Text(when, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
           ]),
         ),
         TextButton.icon(

@@ -27,3 +27,13 @@ String initials(String name) {
   final l = parts.length > 1 ? parts.last.substring(0, 1) : '';
   return (f + l).toUpperCase();
 }
+
+/// Numarayı okunur gruplar: 05321234567 -> 0532 123 45 67.
+/// Tanımadığı biçimlere dokunmaz; yalnızca gösterim içindir.
+String formatPhone(String p) {
+  if (!RegExp(r'^[\d\s()\-]+$').hasMatch(p)) return p;
+  var d = p.replaceAll(RegExp(r'\D'), '');
+  if (d.length == 10 && d.startsWith('5')) d = '0$d';
+  if (d.length != 11 || !d.startsWith('0')) return p;
+  return '${d.substring(0, 4)} ${d.substring(4, 7)} ${d.substring(7, 9)} ${d.substring(9)}';
+}

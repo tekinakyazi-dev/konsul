@@ -263,7 +263,7 @@ class _ImportScreenState extends State<ImportScreen> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Excel veya CSV dosyası',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
                         Text('Aylık nöbet çizelgesini tek seferde yükleyin.',
                             style: TextStyle(color: cs.onSurfaceVariant)),
                       ]),

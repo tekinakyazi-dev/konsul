@@ -47,7 +47,7 @@ class _StatsPageState extends State<StatsPage> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     SliverToBoxAdapter(
-                      child: GradientHeader(
+                      child: PageHeader(
                         title: 'Pano',
                         subtitle: 'Son 30 günün özeti · aşağı çekerek yenileyin',
                         trailing: IconButton(
@@ -119,19 +119,16 @@ class _Body extends StatelessWidget {
     }
     final shiftMax = byShift.values.fold<int>(0, (a, b) => a > b ? a : b);
 
-    Widget panel(String title, String? sub, Widget child, {int i = 0}) => FadeSlideIn(
-          index: i,
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                  if (sub != null) Text(sub, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-                ]),
-                child,
+    Widget panel(String title, String? sub, Widget child) => Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                if (sub != null) Text(sub, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
               ]),
-            ),
+              child,
+            ]),
           ),
         );
 
@@ -148,7 +145,7 @@ class _Body extends StatelessWidget {
               Column(spacing: 18, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 10, children: [
                   Text('${(ratio * 100).round()}%',
-                      style: t.displaySmall?.copyWith(fontWeight: FontWeight.w800, color: cs.primary, height: 1)),
+                      style: t.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: cs.primary, height: 1)),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Text('${todayDeps.length} / ${deps.length} bölüm girildi',
@@ -182,7 +179,6 @@ class _Body extends StatelessWidget {
                 color: cs.primary,
                 tooltip: (i) => '${DateFormat('d MMMM EEEE', 'tr_TR').format(days[i])}: ${values[i]} bölüm',
               ),
-              i: 1,
             ),
 
             // 3) Katkı sıralaması
@@ -194,7 +190,11 @@ class _Body extends StatelessWidget {
                   : Column(children: [
                       for (var i = 0; i < top.length && i < 5; i++)
                         MeterRow(
-                          leading: _Medal(rank: i + 1, name: top[i].key),
+                          leading: SizedBox(
+                            width: 24,
+                            child: Text('${i + 1}.',
+                                style: TextStyle(fontWeight: FontWeight.w700, color: cs.onSurfaceVariant)),
+                          ),
                           label: top[i].key,
                           value: top[i].value,
                           max: top.first.value,
@@ -202,13 +202,12 @@ class _Body extends StatelessWidget {
                           valueLabel: '${top[i].value} kayıt',
                         ),
                     ]),
-              i: 2,
             ),
 
             // 4) Sürekli eksik bölümler
             panel(
               'Son 7 günde hiç girilmeyen bölümler',
-              never.isEmpty ? 'Harika: her bölüm en az bir kez girildi.' : '${never.length} bölüm · ekibe hatırlatın',
+              never.isEmpty ? 'Her bölüm en az bir kez girildi.' : '${never.length} bölüm · ekibe hatırlatın',
               never.isEmpty
                   ? Row(spacing: 8, children: [
                       const Icon(Icons.verified_rounded, color: callGreen),
@@ -217,12 +216,10 @@ class _Body extends StatelessWidget {
                   : Wrap(spacing: 8, runSpacing: 8, children: [
                       for (final d in never.take(24))
                         Chip(
-                          avatar: Icon(Icons.error_outline_rounded, size: 16, color: cs.error),
                           label: Text(d.name),
                         ),
                       if (never.length > 24) Chip(label: Text('+${never.length - 24} bölüm daha')),
                     ]),
-              i: 3,
             ),
 
             // 5) Nöbet türleri
@@ -241,7 +238,6 @@ class _Body extends StatelessWidget {
                       valueLabel: '${byShift[s]} kayıt',
                     ),
                 ]),
-                i: 4,
               ),
           ]),
         ),
@@ -249,41 +245,3 @@ class _Body extends StatelessWidget {
     );
   }
 }
-
-class _Medal extends StatelessWidget {
-  const _Medal({required this.rank, required this.name});
-  final int rank;
-  final String name;
-  @override
-  Widget build(BuildContext context) {
-    final medal = switch (rank) {
-      1 => const Color(0xFFF5B301),
-      2 => const Color(0xFF9CA3AF),
-      3 => const Color(0xFFCD7F32),
-      _ => null,
-    };
-    return Stack(clipBehavior: Clip.none, children: [
-      PersonAvatar(name: _plain(name), size: 40),
-      Positioned(
-        right: -4,
-        bottom: -4,
-        child: Container(
-          width: 20,
-          height: 20,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: medal ?? Theme.of(context).colorScheme.surfaceContainerHighest,
-            shape: BoxShape.circle,
-            border: Border.all(color: Theme.of(context).colorScheme.surfaceContainerHigh, width: 2),
-          ),
-          child: Text('$rank',
-              style: TextStyle(
-                  fontSize: 10, fontWeight: FontWeight.w800, color: medal == null ? null : Colors.white)),
-        ),
-      ),
-    ]);
-  }
-}
-
-const _titleWords = {'Asistan', 'Pratisyen', 'İntörn', 'Uzm.', 'Dr.', 'Öğr.', 'Üyesi', 'Doç.', 'Prof.', 'Hemşire', 'Diğer'};
-String _plain(String n) => n.split(' ').where((w) => !_titleWords.contains(w)).join(' ');

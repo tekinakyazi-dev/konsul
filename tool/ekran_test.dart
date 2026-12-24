@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Ekran görüntüsü üretir (uydurma verilerle):
 //   flutter test tool/ekran_test.dart --update-goldens
 import 'dart:async';
