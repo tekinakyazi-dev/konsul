@@ -5,3 +5,4 @@ build/
 *.jks
 key.properties
 out/
+.unslop-anything/

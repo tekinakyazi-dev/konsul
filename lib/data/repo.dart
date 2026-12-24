@@ -7,8 +7,10 @@ import 'models.dart';
 /// Tüm veri işlemleri. Supabase Realtime sayesinde biri bir kayıt
 /// eklediğinde/değiştirdiğinde herkesin ekranı anında güncellenir.
 class Repo {
-  Repo._();
-  static final instance = Repo._();
+  Repo();
+
+  /// Ekran görüntüsü testleri sahte veri verebilsin diye değiştirilebilir.
+  static Repo instance = Repo();
 
   SupabaseClient get _db => Supabase.instance.client;
   GoTrueClient get auth => _db.auth;

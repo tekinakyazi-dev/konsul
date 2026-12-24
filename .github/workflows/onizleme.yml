@@ -1,0 +1,50 @@
+name: Tasarım önizleme
+
+# Yayın yapmaz: kodu denetler, testleri ve web derlemesini çalıştırır,
+# uydurma verilerle ekran görüntülerini "onizleme" dalına koyar.
+on:
+  push:
+    branches: [tasarim-revizyon]
+
+permissions:
+  contents: write
+
+jobs:
+  onizleme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Hazırla
+        run: |
+          flutter create --org com.konsul --project-name konsul --platforms=android,web .
+          python3 tool/prepare_platforms.py
+          flutter pub get
+      - name: Denetle ve test et
+        run: |
+          mkdir -p ekran
+          set -o pipefail
+          flutter analyze --no-fatal-infos 2>&1 | tee ekran/analiz.txt
+          flutter test 2>&1 | tee ekran/test.txt
+      - name: Ekran görüntüleri
+        if: always()
+        run: |
+          set -o pipefail
+          flutter test tool/ekran_test.dart --update-goldens 2>&1 | tee ekran/ekran.txt
+      - name: Web derlemesi
+        run: |
+          set -o pipefail
+          flutter build web --release 2>&1 | tee ekran/web.txt
+      - name: Görüntüleri koy
+        if: always()
+        run: |
+          cd ekran
+          git init -q -b onizleme
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -qm "Önizleme ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" onizleme
