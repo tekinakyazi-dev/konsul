@@ -1,0 +1,14 @@
+
+::group::✅ Passing tests
+✅ /home/runner/work/konsul/konsul/test/util_test.dart: telefon gösterimi
+✅ /home/runner/work/konsul/konsul/test/xlsx_test.dart: örnek nöbet dosyası okunur
+✅ /home/runner/work/konsul/konsul/test/xlsx_test.dart: şablon dosyasında ilk sayfa nöbet listesi
+✅ /home/runner/work/konsul/konsul/test/widget_test.dart: tarih biçimi
+✅ /home/runner/work/konsul/konsul/test/baglanti_test.dart: sessiz kopma bir dakikada bildirilir, bağlantı gelince uyarı kalkar
+✅ /home/runner/work/konsul/konsul/test/baglanti_test.dart: canlı bağlantı kopunca sunucuya ulaşılıyorsa uyarı çıkmaz
+✅ /home/runner/work/konsul/konsul/test/baglanti_test.dart: cevap vermeyen sunucu da kopma sayılır
+✅ /home/runner/work/konsul/konsul/test/baglanti_test.dart: uygulamaya dönünce hemen doğrulanır
+✅ /home/runner/work/konsul/konsul/test/baglanti_test.dart: hiç veri gelmediyse hata gösterilir
+::endgroup::
+
+🎉 9 tests passed.
