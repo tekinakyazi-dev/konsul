@@ -1,0 +1,60 @@
+name: Teşhis
+
+on:
+  push:
+    branches: [teshis]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sunucular cevap veriyor mu?
+        run: |
+          echo "== Supabase =="; curl -s -o /dev/null -w "%{http_code}\n" -m 20 \
+            -H "apikey: sb_publishable_zo6shvUo0O5q95DW6NcKZg_u9zTkcFs" \
+            https://qqszatjubvpsoeuwwkar.supabase.co/auth/v1/health || true
+          curl -s -m 20 -H "apikey: sb_publishable_zo6shvUo0O5q95DW6NcKZg_u9zTkcFs" \
+            "https://qqszatjubvpsoeuwwkar.supabase.co/rest/v1/departments?select=id&limit=1" | head -c 300; echo
+          echo "== Web =="; curl -s -o /dev/null -w "%{http_code}\n" -m 20 https://tekinakyazi-dev.github.io/konsul/ || true
+          curl -s -m 20 https://tekinakyazi-dev.github.io/konsul/ | head -c 400; echo
+
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Son APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release list -R ${{ github.repository }} --limit 20 --json tagName,isPrerelease --jq '[.[] | select(.tagName|startswith("v1."))][0].tagName')
+          echo "Sürüm: $TAG"; gh release download "$TAG" -R ${{ github.repository }} -p Konsul.apk
+
+      - name: Emülatörde aç
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r Konsul.apk
+            adb logcat -c
+            adb shell monkey -p com.konsulrehber.app -c android.intent.category.LAUNCHER 1
+            sleep 30
+            adb shell screencap -p /sdcard/ekran.png && adb pull /sdcard/ekran.png ekran.png
+            adb logcat -d > logcat.txt
+            adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" > durum.txt || true
+
+      - name: Sonuçları yükle
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep -E "FATAL|AndroidRuntime|flutter|Konsul|konsul|E/" logcat.txt | tail -400 > logcat-ozet.txt || true
+          gh release delete teshis -R ${{ github.repository }} -y --cleanup-tag || true
+          gh release create teshis -R ${{ github.repository }} --prerelease --title "Teşhis" --notes "Emülatör testi" \
+            logcat.txt logcat-ozet.txt durum.txt ekran.png || true
