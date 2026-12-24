@@ -175,6 +175,30 @@ res = ROOT / "android/app/src/main/res"
     android:widgetCategory="home_screen" />
 """, encoding="utf-8")
 
+# ---------- R8 (küçültme) koruma kuralları ----------
+# home_widget -> WorkManager -> Room: oluşturulan WorkDatabase_Impl silinirse uygulama açılışta çöker.
+(ROOT / "android/app/proguard-rules.pro").write_text("""
+# WorkManager / Room
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class androidx.room.** { *; }
+-dontwarn androidx.room.paging.**
+# Bildirimler (flutter_local_notifications, Gson)
+-keep class com.dexterous.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+# Ana ekran widget'ı
+-keep class es.antonborri.home_widget.** { *; }
+-keep class **.KonsulWidget { *; }
+""", encoding="utf-8")
+if kts.exists():
+    g = kts.read_text(encoding="utf-8")
+    if "proguard-rules.pro" not in g:
+        g = re.sub(r"(release\s*\{)", r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")', g, count=1)
+        kts.write_text(g, encoding="utf-8")
+
 # ---------- Web ----------
 idx = ROOT / "web/index.html"
 h = idx.read_text(encoding="utf-8")
