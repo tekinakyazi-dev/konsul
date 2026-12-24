@@ -72,13 +72,17 @@ final cons = [
 ];
 
 class FakeRepo extends Repo {
-  FakeRepo({this.loading = false});
+  FakeRepo({this.loading = false, this.offline = false});
   final bool loading;
+  final bool offline;
   @override
   Stream<List<Department>> departments() => Stream.value(deps);
   @override
-  Stream<List<Consultant>> consultantsForDate(DateTime date) =>
-      loading ? StreamController<List<Consultant>>().stream : Stream.value(cons);
+  Stream<List<Consultant>> consultantsForDate(DateTime date, {ValueChanged<DateTime?>? onStale}) {
+    if (loading) return StreamController<List<Consultant>>().stream;
+    if (offline) Timer(const Duration(milliseconds: 200), () => onStale?.call(DateTime(2026, 12, 24, 8, 12)));
+    return Stream.value(cons);
+  }
   @override
   Future<List<Consultant>> consultantsBetween(DateTime from, DateTime to) async => [
         for (var i = 0; i < 14; i++)
@@ -129,10 +133,11 @@ void main() {
       double scale = 1,
       Size size = const Size(412, 915),
       bool loading = false,
+      bool offline = false,
       Set<String> favs = const {'kar', 'uro'},
       Future<void> Function(WidgetTester)? act}) {
     testWidgets(name, (t) async {
-      Repo.instance = FakeRepo(loading: loading);
+      Repo.instance = FakeRepo(loading: loading, offline: offline);
       favorites.value = favs;
       t.view.devicePixelRatio = 2;
       t.view.physicalSize = size * 2;
@@ -174,6 +179,10 @@ void main() {
   shot('06-pano', Shell(me: me), act: (t) => tab(t, 'Pano'));
   shot('14-pano-alt', Shell(me: me), size: const Size(412, 1900), act: (t) => tab(t, 'Pano'));
   shot('15-guncel-uzun', Shell(me: me), size: const Size(412, 1900));
+  shot('16-baglanti-yok', Shell(me: me), offline: true);
+  shot('17-baglanti-yok-giris', Shell(me: me), offline: true, dark: true, act: (t) => tab(t, 'Giriş'));
+  shot('18-baglanti-yok-buyuk', Shell(me: me), offline: true, scale: 2);
+  shot('19-baglanti-yok-bolum', DepartmentScreen(dep: deps.first, initialDate: currentShiftDate()), offline: true);
   shot('07-profil', Shell(me: me), act: (t) => tab(t, 'Profil'));
   shot('08-bolum', DepartmentScreen(dep: deps.first, initialDate: currentShiftDate()));
   shot('09-uye-girisi', const LoginScreen());

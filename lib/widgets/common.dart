@@ -77,8 +77,11 @@ class HeaderSearch extends StatelessWidget {
 /// Bir günün bölümlerini ve konsültanlarını canlı yükler.
 /// builder'ın son değeri, o günün nöbet listesi geldi mi: gelmeden "girilmedi" denmemeli.
 class DayData extends StatefulWidget {
-  const DayData({super.key, required this.date, required this.builder, this.loading});
+  const DayData({super.key, required this.date, required this.builder, this.loading, this.stale});
   final DateTime date;
+
+  /// Liste güncellenemiyorsa en son doğrulandığı an buraya yazılır (bkz. [StaleBanner]).
+  final ValueNotifier<DateTime?>? stale;
   final Widget Function(BuildContext, List<Department>, Map<String, List<Consultant>>, bool loaded) builder;
   final Widget? loading;
 
@@ -88,12 +91,23 @@ class DayData extends StatefulWidget {
 
 class _DayDataState extends State<DayData> {
   late final Stream<List<Department>> _deps = Repo.instance.departments();
-  late Stream<List<Consultant>> _cons = Repo.instance.consultantsForDate(widget.date);
+  late Stream<List<Consultant>> _cons = _open();
+
+  Stream<List<Consultant>> _open() {
+    final day = widget.date;
+    return Repo.instance.consultantsForDate(day, onStale: (at) {
+      if (mounted && sameDay(day, widget.date)) widget.stale?.value = at;
+    });
+  }
 
   @override
   void didUpdateWidget(DayData old) {
     super.didUpdateWidget(old);
-    if (!sameDay(old.date, widget.date)) _cons = Repo.instance.consultantsForDate(widget.date);
+    if (sameDay(old.date, widget.date)) return;
+    _cons = _open();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.stale?.value = null;
+    });
   }
 
   @override
@@ -124,6 +138,51 @@ class _DayDataState extends State<DayData> {
 }
 
 // ============================================================ Durum ekranları
+
+/// Sunucuya ulaşılamadığında ekranın altında sabit duran uyarı: gösterilen liste eski olabilir.
+class StaleBanner extends StatelessWidget {
+  const StaleBanner({super.key, required this.stale});
+  final ValueNotifier<DateTime?> stale;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ValueListenableBuilder<DateTime?>(
+      valueListenable: stale,
+      builder: (context, at, _) {
+        if (at == null) return const SizedBox.shrink();
+        final when = DateFormat(sameDay(at, DateTime.now()) ? 'HH:mm' : 'd MMMM HH:mm', 'tr_TR').format(at);
+        return Semantics(
+          liveRegion: true,
+          child: Material(
+            color: cs.errorContainer,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: Row(spacing: 12, children: [
+                  Icon(Icons.cloud_off_rounded, color: cs.onErrorContainer),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Bağlantı yok, liste eski olabilir',
+                            style: TextStyle(color: cs.onErrorContainer, fontWeight: FontWeight.w700)),
+                        Text('Son güncelleme: $when. Bağlantı gelince yenilenir.',
+                            style: TextStyle(color: cs.onErrorContainer)),
+                      ],
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
 
 class ErrorView extends StatelessWidget {
   const ErrorView({super.key, required this.error});

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../util.dart';
 import '../widgets/common.dart';
 import '../widgets/consultant_form.dart';
 import '../widgets/date_bar.dart';
@@ -19,11 +20,23 @@ class DepartmentScreen extends StatefulWidget {
 
 class _DepartmentScreenState extends State<DepartmentScreen> {
   late DateTime _date = widget.initialDate;
-  late Stream<List<Consultant>> _stream = Repo.instance.consultantsForDate(_date);
+  final _stale = ValueNotifier<DateTime?>(null);
+  late Stream<List<Consultant>> _stream = _open(_date);
+
+  Stream<List<Consultant>> _open(DateTime day) => Repo.instance.consultantsForDate(day, onStale: (at) {
+        if (mounted && sameDay(day, _date)) _stale.value = at;
+      });
+
+  @override
+  void dispose() {
+    _stale.dispose();
+    super.dispose();
+  }
 
   void _setDate(DateTime d) => setState(() {
         _date = d;
-        _stream = Repo.instance.consultantsForDate(d);
+        _stale.value = null;
+        _stream = _open(d);
       });
 
   void _add() => showConsultantForm(context, departmentId: widget.dep.id, date: _date);
@@ -39,6 +52,7 @@ class _DepartmentScreenState extends State<DepartmentScreen> {
               style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant, fontWeight: FontWeight.w500)),
         ]),
       ),
+      bottomNavigationBar: StaleBanner(stale: _stale),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _add,
         icon: const Icon(Icons.person_add_alt_1_rounded),

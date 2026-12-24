@@ -21,12 +21,20 @@ class ManagePage extends StatefulWidget {
 
 class _ManagePageState extends State<ManagePage> {
   String _q = '';
+  final _stale = ValueNotifier<DateTime?>(null);
   String _filter = 'all'; // missing | all | done
   List<Department> _lastDeps = const [];
 
   @override
+  void dispose() {
+    _stale.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
+      bottomNavigationBar: StaleBanner(stale: _stale),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addDepartment(context, _lastDeps),
         icon: const Icon(Icons.add_business_rounded),
@@ -34,6 +42,7 @@ class _ManagePageState extends State<ManagePage> {
       ),
       body: DayData(
         date: widget.date,
+        stale: _stale,
         builder: (context, deps, byDep, loaded) {
           _lastDeps = deps;
           final done = deps.where((d) => (byDep[d.id] ?? []).isNotEmpty).length;

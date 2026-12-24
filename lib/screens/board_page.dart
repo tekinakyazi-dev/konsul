@@ -22,17 +22,26 @@ class BoardPage extends StatefulWidget {
 
 class _BoardPageState extends State<BoardPage> {
   String _q = '';
+  final _stale = ValueNotifier<DateTime?>(null);
   String _cat = 'Tümü';
   bool _showEmpty = false;
+
+  @override
+  void dispose() {
+    _stale.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
+      bottomNavigationBar: StaleBanner(stale: _stale),
       body: ValueListenableBuilder<Set<String>>(
         valueListenable: favorites,
         builder: (context, favs, _) => DayData(
           date: widget.date,
+          stale: _stale,
           loading: const SkeletonList(top: 200),
           builder: (context, deps, byDep, loaded) {
             bool hasC(Department d) => (byDep[d.id] ?? []).isNotEmpty;

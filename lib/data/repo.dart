@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
@@ -44,14 +45,14 @@ class Repo {
     final uid = auth.currentUser?.id;
     if (uid == null) return Stream.value(null);
     Profile? pick(List<Map<String, dynamic>> rows) => rows.isEmpty ? null : Profile.fromMap(rows.first);
-    return _live(
+    return liveStream(
       () => _db.from('profiles').stream(primaryKey: ['id']).eq('id', uid).map(pick),
       () async => pick(await _db.from('profiles').select().eq('id', uid)),
     );
   }
 
   /// Yönetici: tüm üyeler.
-  Stream<List<Profile>> allProfiles() => _live(
+  Stream<List<Profile>> allProfiles() => liveStream(
         () => _db
             .from('profiles')
             .stream(primaryKey: ['id'])
@@ -71,7 +72,7 @@ class Repo {
   }
 
   // ---------------- Bölüm ve konsültan ----------------
-  Stream<List<Department>> departments() => _live(
+  Stream<List<Department>> departments() => liveStream(
         () => _db
             .from('departments')
             .stream(primaryKey: ['id'])
@@ -83,7 +84,8 @@ class Repo {
       );
 
   /// Seçilen nöbet gününün tüm konsültanları (tüm bölümler).
-  Stream<List<Consultant>> consultantsForDate(DateTime date) => _live(
+  /// [onStale]: sunucuya ulaşılamıyorsa listenin en son doğrulandığı an, bağlantı gelince null.
+  Stream<List<Consultant>> consultantsForDate(DateTime date, {ValueChanged<DateTime?>? onStale}) => liveStream(
         () => _db
             .from('consultants')
             .stream(primaryKey: ['id'])
@@ -92,6 +94,8 @@ class Repo {
         () async => (await _db.from('consultants').select().eq('shift_date', ymd(date)))
             .map(Consultant.fromMap)
             .toList(),
+        onStale: onStale,
+        verify: true,
       );
 
   /// İstatistikler için tarih aralığındaki tüm kayıtlar (tek seferlik okuma).
@@ -172,55 +176,107 @@ class Repo {
 
 /// Canlı (realtime) akış; bağlantı koparsa ya da ağ websocket'i engellerse
 /// 15 sn'de bir yeniden çekerek çalışmaya devam eder, 30 sn sonra canlıya tekrar bağlanır.
-/// Daha önce veri geldiyse geçici ağ hataları ekrana yansıtılmaz.
-Stream<T> _live<T>(Stream<T> Function() realtime, Future<T> Function() fetch) {
+/// Daha önce veri geldiyse ağ hatası veriyi silmez; bunun yerine [onStale] ile bildirilir.
+/// [verify] true ise bağlantı sağlam görünse de dakikada bir ve uygulamaya dönünce doğrular;
+/// böylece sessiz kopmalar da fark edilir.
+Stream<T> liveStream<T>(
+  Stream<T> Function() realtime,
+  Future<T> Function() fetch, {
+  ValueChanged<DateTime?>? onStale,
+  bool verify = false,
+}) {
   late final StreamController<T> ctrl;
   StreamSubscription<T>? sub;
-  Timer? poll;
+  Timer? check;
   Timer? retry;
+  AppLifecycleListener? life;
   var hasData = false;
+  var live = true; // canlı bağlantı hata vermedi
+  var stale = false;
+  var active = false;
+  var pulling = false;
+  var version = 0;
+  var confirmed = DateTime.now();
 
   void emit(T v) {
+    if (!active) return;
     hasData = true;
-    if (!ctrl.isClosed) ctrl.add(v);
+    version++;
+    confirmed = DateTime.now();
+    if (stale) {
+      stale = false;
+      onStale?.call(null);
+    }
+    ctrl.add(v);
   }
 
   void fail(Object e) {
-    if (!hasData && !ctrl.isClosed) ctrl.addError(e);
-  }
-
-  Future<void> pull() async {
-    try {
-      emit(await fetch());
-    } catch (e) {
-      fail(e);
+    if (!active) return;
+    if (!hasData) {
+      ctrl.addError(e);
+    } else if (!stale) {
+      stale = true;
+      onStale?.call(confirmed);
     }
   }
 
+  late final Future<void> Function() pull;
+
+  void schedule() {
+    check?.cancel();
+    if (!active) return;
+    if (live && !stale) {
+      if (verify) check = Timer(const Duration(seconds: 60), pull);
+    } else {
+      check = Timer(const Duration(seconds: 15), pull);
+    }
+  }
+
+  pull = () async {
+    if (pulling || !active) return;
+    pulling = true;
+    final before = version;
+    try {
+      final v = await fetch().timeout(const Duration(seconds: 10));
+      // Bu sırada canlıdan daha yeni veri geldiyse eskisiyle ezme.
+      if (version == before) emit(v);
+    } catch (e) {
+      if (version == before) fail(e);
+    } finally {
+      pulling = false;
+      schedule();
+    }
+  };
+
   void connect() {
     sub?.cancel();
-    sub = realtime().listen(emit, onError: (Object e) {
+    sub = realtime().listen((v) {
+      live = true;
+      emit(v);
+      schedule();
+    }, onError: (Object e) {
       sub?.cancel();
       sub = null;
-      if (poll == null) {
-        pull();
-        poll = Timer.periodic(const Duration(seconds: 15), (_) => pull());
-      }
+      live = false;
+      pull();
       retry?.cancel();
-      retry = Timer(const Duration(seconds: 30), () {
-        poll?.cancel();
-        poll = null;
-        connect();
-      });
+      retry = Timer(const Duration(seconds: 30), connect);
     });
   }
 
   ctrl = StreamController<T>(
-    onListen: connect,
+    onListen: () {
+      active = true;
+      connect();
+      schedule();
+      if (verify) life = AppLifecycleListener(onResume: pull);
+    },
     onCancel: () {
+      active = false;
       sub?.cancel();
-      poll?.cancel();
+      check?.cancel();
       retry?.cancel();
+      life?.dispose();
     },
   );
   return ctrl.stream;
