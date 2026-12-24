@@ -122,11 +122,11 @@ class _BoardPageState extends State<BoardPage> {
                 ),
               ),
               if (!loaded)
-                const SliverToBoxAdapter(
+                SliverToBoxAdapter(
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: 860),
-                      child: SizedBox(height: 480, child: SkeletonList()),
+                      constraints: const BoxConstraints(maxWidth: 860),
+                      child: const SizedBox(height: 480, child: SkeletonList()),
                     ),
                   ),
                 )
