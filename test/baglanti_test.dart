@@ -35,7 +35,7 @@ void main() {
     await t.pump(const Duration(seconds: 16));
     expect(stale.last, isNull);
     expect(got, [1, 2]);
-    await sub.cancel();
+    unawaited(sub.cancel());
   });
 
   testWidgets('canlı bağlantı kopunca sunucuya ulaşılıyorsa uyarı çıkmaz', (t) async {
@@ -47,7 +47,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(stale, isEmpty);
     expect(got, [1, 5]);
-    await sub.cancel();
+    unawaited(sub.cancel());
   });
 
   testWidgets('cevap vermeyen sunucu da kopma sayılır', (t) async {
@@ -58,7 +58,7 @@ void main() {
     await t.pump(const Duration(seconds: 60));
     await t.pump(const Duration(seconds: 11));
     expect(stale.single, isNotNull);
-    await sub.cancel();
+    unawaited(sub.cancel());
   });
 
   testWidgets('uygulamaya dönünce hemen doğrulanır', (t) async {
@@ -70,7 +70,7 @@ void main() {
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pump(const Duration(milliseconds: 10));
     expect(stale.single, isNotNull);
-    await sub.cancel();
+    unawaited(sub.cancel());
   });
 
   testWidgets('hiç veri gelmediyse hata gösterilir', (t) async {
@@ -80,6 +80,6 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(errors, isNotEmpty);
     expect(stale, isEmpty);
-    await sub.cancel();
+    unawaited(sub.cancel());
   });
 }

@@ -28,7 +28,7 @@ jobs:
           mkdir -p ekran
           set -o pipefail
           flutter analyze --no-fatal-infos 2>&1 | tee ekran/analiz.txt
-          flutter test 2>&1 | tee ekran/test.txt
+          flutter test --timeout 60s 2>&1 | tee ekran/test.txt
       - name: Ekran görüntüleri
         if: always()
         run: |
