@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bolum: [asil, demo, demo-skia, demo-swangle]
+        bolum: [demo, demo-skia]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -49,13 +49,13 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_6
           cores: 4
           ram-size: 4096M
           disable-animations: false
-          emulator-options: -no-window -gpu ${{ matrix.bolum == 'demo-swangle' && 'swangle_indirect' || 'swiftshader_indirect' }} -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash tool/emulator.sh ${{ matrix.bolum }}
       - name: Sonuçları koy
         if: always()

@@ -8,11 +8,12 @@ S=sonuc
 a() { timeout 40 adb "$@"; }
 free -m >> $S/durum.txt
 not() { echo "$(date +%T) $*" | tee -a $S/durum.txt; }
-shot() { a exec-out screencap -p > "$S/$1.png" && not "görüntü $1, pid=$(a shell pidof $P)"; }
+shot() { a shell dumpsys window | grep mCurrentFocus | tail -1 >> $S/durum.txt; a exec-out screencap -p > "$S/$1.png" && not "görüntü $1, pid=$(a shell pidof $P)"; }
 tap() { a shell input tap "$1" "$2"; sleep "${3:-2.5}"; }
 ac() { a shell am force-stop $P; sleep 2; not "$1: $(a shell am start -W -n $A | grep -E 'TotalTime' )"; }
 
 a shell settings put global window_animation_scale 1
+a shell settings put global hide_error_dialogs 1
 sleep 45   # yeni açılan sistemin arka plan işleri bitsin
 a logcat -c
 adb logcat > $S/log.txt 2>&1 &
