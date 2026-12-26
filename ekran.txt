@@ -1,0 +1,34 @@
+
+::group::✅ Passing tests
+✅ 01-guncel
+Widget güncellenemedi: MissingPluginException(No implementation found for method saveWidgetData on channel home_widget)
+✅ 02-guncel-koyu
+✅ 03-guncel-buyuk-yazi
+✅ 04-iletisim
+✅ 05-giris
+✅ 06-pano
+✅ 07-profil
+✅ 08-bolum
+✅ 09-uye-girisi
+✅ 10-yukleniyor
+✅ 11-genis-ekran
+✅ 12-gecmis
+✅ 13-giris-koyu
+✅ 14-pano-alt
+✅ 15-guncel-uzun
+✅ 16-baglanti-yok
+✅ 17-baglanti-yok-giris
+✅ 18-baglanti-yok-buyuk
+✅ 19-baglanti-yok-bolum
+✅ 20-form
+✅ 24-acilis-bekleme
+✅ 25-kayit
+✅ 26-davet
+✅ 27-uyeler
+✅ 28-excel
+✅ 21-kaydirilmis
+✅ 22-yarin
+✅ 23-bolum-koyu-bos
+::endgroup::
+
+🎉 28 tests passed.

@@ -1,0 +1,7 @@
+
+::group::✅ Passing tests
+✅ film
+Widget güncellenemedi: MissingPluginException(No implementation found for method saveWidgetData on channel home_widget)
+::endgroup::
+
+🎉 1 test passed.
