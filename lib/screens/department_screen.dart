@@ -178,22 +178,18 @@ class _DepartmentScreenState extends State<DepartmentScreen> with SingleTickerPr
                               last: i == list.length - 1,
                               showMeta: true,
                               onTap: () => _edit(c),
-                              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                                IconTile(
-                                    icon: Icons.edit_rounded,
-                                    label: '${c.name} düzenle',
-                                    ink: cs.primary,
-                                    iconSize: 22,
-                                    onTap: () => _edit(c)),
-                                IconTile(
-                                    icon: Icons.delete_rounded,
-                                    label: '${c.name} sil',
-                                    ink: cs.error,
-                                    iconSize: 22,
-                                    onTap: () => _delete(c)),
-                              ]),
+                              trailing: IconTile(
+                                  icon: Icons.delete_rounded,
+                                  label: '${c.name} sil',
+                                  ink: cs.error,
+                                  iconSize: 23,
+                                  onTap: () => _delete(c)),
                             ),
-                          const SizedBox(height: 10),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(6, 12, 6, 2),
+                            child: Text('Bilgileri düzeltmek için satıra dokunun.',
+                                style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant)),
+                          ),
                           Align(
                             alignment: Alignment.centerLeft,
                             child: TextButton.icon(

@@ -69,7 +69,11 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           top: const Padding(
             padding: EdgeInsets.fromLTRB(4, 16, 4, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-              HeadTitle(size: 36, child: Text(AppConfig.appName)),
+              Row(spacing: 12, children: [
+                KonsulMark(size: 40, tile: null),
+                Expanded(child: HeadTitle(size: 36, child: Text(AppConfig.appName))),
+              ]),
+              SizedBox(height: 2),
               HeadNote(AppConfig.slogan),
             ]),
           ),
@@ -94,7 +98,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             child: Padding(
               padding: EdgeInsets.fromLTRB(4, 14, 4, MediaQuery.paddingOf(context).bottom + 28),
               child: AutofillGroup(
-                child: Form(
+                child: Theme(
+                  data: Theme.of(context).copyWith(
+                      inputDecorationTheme: Theme.of(context).inputDecorationTheme.copyWith(fillColor: cs.card)),
+                  child: Form(
                   key: _form,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
                     AnimatedSize(
@@ -116,6 +123,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                               DropdownButtonFormField<String>(
                                 initialValue: _title,
                                 borderRadius: BorderRadius.circular(18),
+                                style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
                                 items: memberTitles.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
                                 onChanged: (v) => setState(() => _title = v!),
                                 decoration: const InputDecoration(labelText: 'Unvan'),
@@ -187,6 +195,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant)),
                   ]),
+                  ),
                 ),
               ),
             ),

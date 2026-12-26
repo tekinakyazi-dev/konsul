@@ -96,6 +96,7 @@ class _BarChartState extends State<BarChart> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
       AnimatedSwitcher(
         duration: const Duration(milliseconds: 180),
+        layoutBuilder: (child, old) => Stack(alignment: Alignment.centerLeft, children: [...old, ?child]),
         child: Text(
           sel == null ? 'Bir sütuna dokunun' : widget.tooltip(sel),
           key: ValueKey(sel),

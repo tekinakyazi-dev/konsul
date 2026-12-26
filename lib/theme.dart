@@ -56,6 +56,21 @@ extension KonsulColors on ColorScheme {
   Color get star => isLight ? const Color(0xFFE09A00) : lamp;
 }
 
+/// Etiketi kutunun içinde kalan, dolgulu ve yuvarlak alan çerçevesi.
+class SoftBorder extends OutlineInputBorder {
+  const SoftBorder({super.borderSide = BorderSide.none, super.borderRadius = const BorderRadius.all(Radius.circular(16))});
+
+  @override
+  bool get isOutline => false;
+
+  @override
+  SoftBorder copyWith({BorderSide? borderSide, BorderRadius? borderRadius, double? gapPadding}) =>
+      SoftBorder(borderSide: borderSide ?? this.borderSide, borderRadius: borderRadius ?? this.borderRadius);
+
+  @override
+  SoftBorder scale(double t) => SoftBorder(borderSide: borderSide.scale(t), borderRadius: borderRadius * t);
+}
+
 ThemeData buildTheme(Brightness b) {
   final light = b == Brightness.light;
   final cs = ColorScheme.fromSeed(
@@ -121,13 +136,15 @@ ThemeData buildTheme(Brightness b) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: light ? const Color(0xFFEDF4F4) : const Color(0xFF17313A),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      floatingLabelStyle: TextStyle(color: cs.primary, fontWeight: FontWeight.w600),
-      border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
-      enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
-      focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: cs.primary, width: 2)),
-      errorBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: cs.error, width: 1.5)),
+      fillColor: light ? const Color(0xFFEAF2F2) : const Color(0xFF17313A),
+      contentPadding: const EdgeInsets.fromLTRB(16, 9, 16, 9),
+      labelStyle: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w500),
+      floatingLabelStyle: TextStyle(color: cs.primary, fontWeight: FontWeight.w700),
+      border: const SoftBorder(),
+      enabledBorder: const SoftBorder(),
+      focusedBorder: SoftBorder(borderSide: BorderSide(color: cs.primary, width: 2)),
+      errorBorder: SoftBorder(borderSide: BorderSide(color: cs.error, width: 1.5)),
+      focusedErrorBorder: SoftBorder(borderSide: BorderSide(color: cs.error, width: 2)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

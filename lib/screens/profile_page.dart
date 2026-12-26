@@ -66,15 +66,16 @@ class _ProfilePageState extends State<ProfilePage> with SingleTickerProviderStat
           padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
             HeadTitle(child: Text(me.display)),
-            if (me.department.isNotEmpty) HeadNote(me.department),
-            if (me.isAdmin)
-              Container(
-                margin: const EdgeInsets.only(top: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                decoration: BoxDecoration(color: lamp, borderRadius: BorderRadius.circular(11)),
-                child: const Text('Yönetici',
-                    style: TextStyle(color: lampInk, fontWeight: FontWeight.w700, fontSize: 14, height: 1.3)),
-              ),
+            Row(spacing: 10, children: [
+              if (me.department.isNotEmpty) Flexible(child: HeadNote(me.department)),
+              if (me.isAdmin)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(color: lamp, borderRadius: BorderRadius.circular(9)),
+                  child: const Text('Yönetici',
+                      style: TextStyle(color: lampInk, fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.3)),
+                ),
+            ]),
           ]),
         ),
       ),

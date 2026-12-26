@@ -349,6 +349,7 @@ class _NewDepartmentState extends State<_NewDepartment> {
           initialValue: _parent,
           isExpanded: true,
           borderRadius: BorderRadius.circular(18),
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
           items: [
             const DropdownMenuItem<String?>(value: null, child: Text('Yok, ayrı bir ana bilim dalı')),
             for (final m in mains)

@@ -99,9 +99,10 @@ class SceneView {
   static SceneView stats(Size s, double hour) =>
       SceneView(x: -s.width * 0.21 / 0.66, zoom: 0.66, sky: _sky(s, 176), hour: hour);
 
-  static SceneView profile(Size s, double hour) => _big(s)
+  /// Hastanenin yanındaki sokak: ağaçlar, lambalar, tepeler.
+  static SceneView profile(Size s, double hour, SceneLights lights) => _big(s)
       ? SceneView(x: -s.width * 0.24, zoom: 0.9, sky: _sky(s, 176), hour: hour)
-      : SceneView(x: 150 - s.width * 0.1, zoom: 1.25, sky: _sky(s, 176), hour: hour);
+      : SceneView(x: lights.halfWidth + 38, zoom: 1.25, sky: _sky(s, 176), hour: hour);
 
   static SceneView login(Size s, double hour) {
     final z = _big(s) ? 1.15 : (s.width / 412).clamp(0.82, 1.2);
@@ -111,7 +112,7 @@ class SceneView {
   /// Bölümün kendi penceresine yaklaşır.
   static SceneView window(Size s, double hour, SceneLights lights, String departmentId) {
     const z = 5.0;
-    final at = lights.centerOf(departmentId) ?? Offset.zero;
+    final at = lights.centerOf(departmentId) ?? lights.markCenter;
     final sky = _sky(s, 168);
     final right = _big(s) ? 0.5 + math.min(0.3, 340 / s.width) : 0.81;
     return SceneView(
@@ -345,11 +346,11 @@ class _Sky {
   static const _keys = [
     _Sky(0, Color(0xFF03202B), Color(0xFF07404B), Color(0xFF12636A), Color(0xFF04222B), Color(0xFF0E3A44), 1),
     _Sky(5, Color(0xFF052B39), Color(0xFF0D5160), Color(0xFF2F7F84), Color(0xFF052A34), Color(0xFF114450), 0.9),
-    _Sky(6.6, Color(0xFF0B4659), Color(0xFF3E7F88), Color(0xFFEDB38E), Color(0xFF08343E), Color(0xFF1B5560), 0.45),
-    _Sky(8, Color(0xFF0A5F6E), Color(0xFF4AA39F), Color(0xFFF8D9AC), Color(0xFF0B4650), Color(0xFF256872), 0),
-    _Sky(12, Color(0xFF066E79), Color(0xFF35A59F), Color(0xFFBDE9DF), Color(0xFF0A4C55), Color(0xFF28717A), 0),
-    _Sky(15.5, Color(0xFF076973), Color(0xFF42A49D), Color(0xFFDDEBD0), Color(0xFF0A4951), Color(0xFF276E76), 0),
-    _Sky(17, Color(0xFF0D4E62), Color(0xFF6E8E97), Color(0xFFF9BE8E), Color(0xFF0A3D48), Color(0xFF1F5C68), 0.15),
+    _Sky(6.6, Color(0xFF0B4659), Color(0xFF38757F), Color(0xFFEDB38E), Color(0xFF08343E), Color(0xFF1B5560), 0.45),
+    _Sky(8, Color(0xFF0A5A69), Color(0xFF449995), Color(0xFFF8D9AC), Color(0xFF0B4650), Color(0xFF256872), 0),
+    _Sky(12, Color(0xFF05646F), Color(0xFF2F9D98), Color(0xFFBDE9DF), Color(0xFF0A4C55), Color(0xFF28717A), 0),
+    _Sky(15.5, Color(0xFF066069), Color(0xFF3C9C95), Color(0xFFDDEBD0), Color(0xFF0A4951), Color(0xFF276E76), 0),
+    _Sky(17, Color(0xFF0D4A5E), Color(0xFF62828C), Color(0xFFF9BE8E), Color(0xFF0A3D48), Color(0xFF1F5C68), 0.15),
     _Sky(18.2, Color(0xFF113E58), Color(0xFF7C6085), Color(0xFFF0906F), Color(0xFF082F3B), Color(0xFF174C59), 0.55),
     _Sky(19.6, Color(0xFF092E42), Color(0xFF38506F), Color(0xFF9A6A88), Color(0xFF05262F), Color(0xFF0F3E48), 0.85),
     _Sky(21, Color(0xFF042634), Color(0xFF094654), Color(0xFF1A6A73), Color(0xFF04232C), Color(0xFF0E3B45), 1),
@@ -442,7 +443,7 @@ class ScenePainter extends CustomPainter {
       canvas.drawRect(
           Rect.fromLTWH(0, 0, w, h),
           _shade(ui.Gradient.linear(Offset(0, soil - full), Offset(0, soil), [s.top, s.top, s.mid, s.low],
-              const [0, 0.24, 0.66, 1])));
+              const [0, 0.34, 0.76, 1])));
     }
     if (m > 0) canvas.drawRect(Offset.zero & size, _fill(petrolDeep.withValues(alpha: m)));
 
@@ -885,7 +886,9 @@ class HeaderWidth extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: max),
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: child),
+          child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SizedBox(width: double.infinity, child: child)),
         ),
       );
 }

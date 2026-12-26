@@ -182,6 +182,7 @@ class _ConsultantFormState extends State<_ConsultantForm> with SingleTickerProvi
           items: titles.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
           onChanged: (v) => setState(() => _title = v!),
           borderRadius: BorderRadius.circular(18),
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
           decoration: const InputDecoration(labelText: 'Unvan'),
         ),
         TextFormField(

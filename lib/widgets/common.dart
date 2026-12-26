@@ -326,7 +326,8 @@ class StaleBanner extends StatelessWidget {
             ),
           ),
         );
-        return safeBottom ? SafeArea(top: false, child: card) : card;
+        final sized = MediaQuery.withClampedTextScaling(maxScaleFactor: 1.4, child: card);
+        return safeBottom ? SafeArea(top: false, child: sized) : sized;
       },
     );
   }
@@ -862,7 +863,8 @@ class ConsultantRow extends StatelessWidget {
                     style: const TextStyle(fontSize: 16, height: 1.3),
                   ),
                   Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    if (c.phone.isNotEmpty) Text(formatPhone(c.phone), style: number),
+                    if (c.phone.isNotEmpty)
+                      FittedBox(fit: BoxFit.scaleDown, child: Text(formatPhone(c.phone), maxLines: 1, style: number)),
                     if (c.extension.isNotEmpty)
                       Text('Dahili ${c.extension}', style: c.phone.isEmpty ? number : quiet),
                     if (c.shiftType != '24 Saat') ExcludeSemantics(child: Text(c.shiftType, style: quiet)),

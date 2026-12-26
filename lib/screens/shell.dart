@@ -89,7 +89,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin, Widg
       0 => SceneView.board(s, h),
       1 => SceneView.manage(s, h),
       2 => SceneView.stats(s, h),
-      _ => SceneView.profile(s, h),
+      _ => SceneView.profile(s, h, SceneScope.of(context).lights),
     };
   }
 
