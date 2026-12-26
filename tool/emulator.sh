@@ -6,6 +6,7 @@ P=com.konsulrehber.app
 A=$P/com.konsul.konsul.MainActivity
 S=sonuc
 a() { timeout 40 adb "$@"; }
+free -m >> $S/durum.txt
 not() { echo "$(date +%T) $*" | tee -a $S/durum.txt; }
 shot() { a exec-out screencap -p > "$S/$1.png" && not "görüntü $1, pid=$(a shell pidof $P)"; }
 tap() { a shell input tap "$1" "$2"; sleep "${3:-2.5}"; }

@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bolum: [asil, demo]
+        bolum: [asil, demo, demo-skia, demo-swangle]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -36,7 +36,8 @@ jobs:
           flutter pub get
           dart run flutter_launcher_icons
           mkdir -p sonuc
-          if [ "${{ matrix.bolum }}" = demo ]; then HEDEF="-t tool/demo_main.dart"; fi
+          case "${{ matrix.bolum }}" in demo*) HEDEF="-t tool/demo_main.dart";; esac
+          if [ "${{ matrix.bolum }}" = demo-skia ]; then sed -i 's#</application>#<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" /></application>#' android/app/src/main/AndroidManifest.xml; fi
           flutter build apk --release --target-platform android-x64 $HEDEF
           cp build/app/outputs/flutter-apk/app-release.apk yeni.apk
           if [ "${{ matrix.bolum }}" = asil ]; then gh release download v1.0.16 -p Konsul.apk -O eski.apk; fi
@@ -54,10 +55,12 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: false
+          emulator-options: -no-window -gpu ${{ matrix.bolum == 'demo-swangle' && 'swangle_indirect' || 'swiftshader_indirect' }} -no-snapshot -noaudio -no-boot-anim
           script: bash tool/emulator.sh ${{ matrix.bolum }}
       - name: Sonuçları koy
         if: always()
         run: |
+          (free -m; sudo dmesg | tail -15) > sonuc/makine.txt
           cd sonuc
           git init -q -b sonuc
           git config user.name "github-actions"

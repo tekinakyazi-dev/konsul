@@ -177,10 +177,8 @@ mixin EnterMotion<T extends StatefulWidget> on State<T>, SingleTickerProviderSta
         builder: (_, child) {
           final v = Curves.easeOutCubic.transform(enter.value);
           if (v >= 1) return child!;
-          return Transform.translate(
-            offset: Offset(_dir * 44 * (1 - v), 0),
-            child: Opacity(opacity: v, child: child),
-          );
+          // Yalnızca kayar; satır satır saydamlık ekran kartını boşuna yorar.
+          return Transform.translate(offset: Offset(_dir * 56 * (1 - v), 0), child: child);
         },
       );
 
