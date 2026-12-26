@@ -248,6 +248,13 @@ if "enableOnBackInvokedCallback" not in s:
     s = s.replace("<application", '<application\n        android:enableOnBackInvokedCallback="true"', 1)
 mf.write_text(s, encoding="utf-8")
 
+# Impeller (OpenGLES) emülatörün ekran kartı sürücüsünü sekme geçişinde düşürüyor; Skia ile aynı gezinti sorunsuz.
+# Flutter bu seçeneği kaldırırsa emulator.yml ile yeniden denenmeli.
+s = mf.read_text(encoding="utf-8")
+if "EnableImpeller" not in s:
+    s = s.replace("</application>", '    <meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" />\n    </application>', 1)
+mf.write_text(s, encoding="utf-8")
+
 # ---------- R8 (küçültme) koruma kuralları ----------
 # home_widget -> WorkManager -> Room: oluşturulan WorkDatabase_Impl silinirse uygulama açılışta çöker.
 (ROOT / "android/app/proguard-rules.pro").write_text("""
