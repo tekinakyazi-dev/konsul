@@ -43,7 +43,7 @@ class _DepartmentScreenState extends State<DepartmentScreen> with SingleTickerPr
   late DateTime _date = widget.initialDate;
   final _stale = ValueNotifier<DateTime?>(null);
   late Stream<List<Consultant>> _stream = _open(_date);
-  bool _aimed = false;
+  Size? _aimedFor;
 
   Stream<List<Consultant>> _open(DateTime day) => Repo.instance.consultantsForDate(day, onStale: (at) {
         if (mounted && sameDay(day, _date)) _stale.value = at;
@@ -52,10 +52,13 @@ class _DepartmentScreenState extends State<DepartmentScreen> with SingleTickerPr
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_aimed) return;
-    _aimed = true;
+    final size = MediaQuery.sizeOf(context);
+    if (size.isEmpty || size == _aimedFor) return;
+    final first = _aimedFor == null;
+    _aimedFor = size;
     final cam = SceneScope.of(context).camera;
-    if (!cam.moving) cam.prime(_view());
+    if (first && !cam.moving) cam.prime(_view());
+    if (!first) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? cam.jump(_view()) : null);
   }
 
   SceneView _view() =>

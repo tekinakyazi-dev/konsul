@@ -899,7 +899,7 @@ class HeaderWidth extends StatelessWidget {
 
 // ============================================================ Sahne sahibi ve açılış
 
-/// Açılış örtüsünün ineceği başlık: hangi görünüm, ne kadar yükseklik.
+/// Açılış örtüsünün ineceği başlık: hangi görünüm, ne kadar yükseklik (durum çubuğu hariç).
 typedef SceneLanding = ({SceneView view, double height, double band});
 
 class SceneScope extends InheritedWidget {
@@ -916,16 +916,39 @@ class SceneScope extends InheritedWidget {
 
 /// Sahneli bir sayfa ilk belirdiğinde kamerayı yerleştirir. Açılış sürüyorsa örtü bu başlığa iner,
 /// değilse kamera bir önceki sayfanın bakışından buraya kayar.
-void settleScene(BuildContext context, SceneView v, {bool bar = true, double left = 0}) {
+void settleScene(BuildContext context, SceneView v, {bool bar = true, double left = 0, bool glide = true}) {
   final scene = SceneScope.of(context);
   final opening = scene.landing.value == null;
-  final height = MediaQuery.paddingOf(context).top + v.sky + SceneHeader.bandOf(bar: bar);
+  final band = SceneHeader.bandOf(bar: bar);
   scene.camera.home = v;
   if (opening) scene.camera.prime(v);
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!opening) scene.camera.go(v);
-    scene.landing.value = (view: v.copyWith(x: v.x - left / 2 / v.zoom), height: height, band: SceneHeader.bandOf(bar: bar));
+    if (!opening) glide ? scene.camera.go(v) : scene.camera.jump(v);
+    scene.landing.value = (view: v.copyWith(x: v.x - left / 2 / v.zoom), height: v.sky + band, band: band);
   });
+}
+
+/// Sahneli sayfanın bakışını ekran boyutu belli olunca kurar; ekran dönerse yeniden yerleştirir.
+mixin SceneSettler<T extends StatefulWidget> on State<T> {
+  Size? _settledFor;
+
+  SceneView sceneView(Size size);
+  bool get sceneBar => true;
+
+  /// Bakış ilk kez kurulunca bir kez çağrılır.
+  void sceneSettled() {}
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final size = MediaQuery.sizeOf(context);
+    // Android ilk karede boyutu sıfır bildirebilir.
+    if (size.isEmpty || size == _settledFor) return;
+    final first = _settledFor == null;
+    _settledFor = size;
+    settleScene(context, sceneView(size), bar: sceneBar, glide: first);
+    if (first) sceneSettled();
+  }
 }
 
 /// MaterialApp'in içini sarar: sahneyi yaşatır ve açılışı oynatır.
@@ -993,9 +1016,9 @@ class _OpeningState extends State<_Opening> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
     final size = MediaQuery.sizeOf(context);
+    if (_started || size.isEmpty) return;
+    _started = true;
     final hour = sceneHour(currentShiftDate());
     final at = widget.lights.markCenter;
     // Yer ekranın altında, işaret tam ortada.
@@ -1071,13 +1094,15 @@ class _OpeningState extends State<_Opening> with TickerProviderStateMixin {
             builder: (context, _) {
               final v = _cam.view;
               // İnerken alt kenar yükselir; yer çizgisi başlıktaki yerine oturur.
-              final t = _leaving && _band > 0 ? ((size.height - v.extent) / math.max(1, size.height - _cam._b.extent)).clamp(0.0, 1.0) : 0.0;
+              final t = _leaving && _band > 0
+                  ? ((size.height - v.extent) / math.max(1, size.height - _cam._b.extent)).clamp(0.0, 1.0)
+                  : 0.0;
               return Stack(children: [
                 Positioned(
                   left: 0,
                   right: 0,
                   top: 0,
-                  height: v.extent,
+                  height: v.extent + safe * t,
                   child: CustomPaint(
                     painter: ScenePainter(
                       lights: widget.lights,

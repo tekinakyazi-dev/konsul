@@ -128,16 +128,12 @@ class StatusScreen extends StatefulWidget {
   State<StatusScreen> createState() => _StatusScreenState();
 }
 
-class _StatusScreenState extends State<StatusScreen> {
-  bool _settled = false;
+class _StatusScreenState extends State<StatusScreen> with SceneSettler {
+  @override
+  SceneView sceneView(Size size) => SceneView.login(size, sceneHour(currentShiftDate()));
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_settled) return;
-    _settled = true;
-    settleScene(context, SceneView.login(MediaQuery.sizeOf(context), sceneHour(currentShiftDate())), bar: false);
-  }
+  bool get sceneBar => false;
 
   @override
   Widget build(BuildContext context) => Scaffold(

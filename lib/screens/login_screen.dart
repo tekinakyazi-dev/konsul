@@ -16,13 +16,12 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
+class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin, SceneSettler {
   bool _register = false;
   bool _hide = true;
   KState _state = KState.idle;
   String? _error;
   String? _info;
-  bool _settled = false;
 
   /// Ambulans açılıştan sonra bir kez geçer.
   late final _ride = AnimationController(vsync: this, duration: const Duration(milliseconds: 5200));
@@ -37,11 +36,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   String _title = 'Asistan Dr.';
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_settled) return;
-    _settled = true;
-    settleScene(context, SceneView.login(MediaQuery.sizeOf(context), sceneHour(currentShiftDate())));
+  SceneView sceneView(Size size) => SceneView.login(size, sceneHour(currentShiftDate()));
+
+  @override
+  void sceneSettled() {
     final lights = SceneScope.of(context).lights;
     Future<void>.delayed(const Duration(milliseconds: 900), () {
       if (!mounted) return;

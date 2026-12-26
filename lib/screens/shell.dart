@@ -128,7 +128,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin, Widg
 
   /// Ekran boyutu ilk belirdiğinde ya da değiştiğinde kamerayı yerleştirir.
   void _measure(Size s, {required bool wide}) {
-    if (_size == s) return;
+    if (s.isEmpty || _size == s) return; // Android ilk karede boyutu sıfır bildirebilir
     final first = _size == null;
     _size = s;
     final v = _view()!;
