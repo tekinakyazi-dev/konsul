@@ -1,0 +1,18 @@
+               total        used        free      shared  buff/cache   available
+Mem:           15983        6680        6709          50        2987        9302
+Swap:           3071           3        3068
+[   11.604737] loop0: detected capacity change from 0 to 8
+[   11.783610] NET: Registered PF_QIPCRTR protocol family
+[   11.991188] audit: type=1400 audit(1798323521.190:190): apparmor="STATUS" operation="profile_replace" info="same as current profile, skipping" profile="unconfined" name="/usr/lib/snapd/snap-confine" pid=1477 comm="apparmor_parser"
+[   12.752908] audit: type=1400 audit(1798323521.952:191): apparmor="STATUS" operation="profile_load" profile="unconfined" name="docker-default" pid=1683 comm="apparmor_parser"
+[   12.850898] systemd-fstab-generator[1738]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   13.060453] Initializing XFRM netlink socket
+[   13.078396] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[   13.943910] systemd-fstab-generator[2100]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   14.280727] systemd-fstab-generator[2170]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   14.648179] systemd-fstab-generator[2258]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   15.799055] systemd-fstab-generator[2552]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   16.144049] Adding 3145724k swap on /swapfile.  Priority:-1 extents:17 across:154894336k 
+[   48.923717] hv_balloon: Max. dynamic memory size: 16384 MB
+[  219.394903] /proc/cgroups lists only v1 controllers, use cgroup.controllers of root cgroup for v2 info
+[  478.792905] kvm: kvm [4674]: vcpu0, guest rIP: 0xffffffffa0e03a51 Unhandled WRMSR(0xc0010007) = 0xffff

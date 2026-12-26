@@ -1,0 +1,5 @@
+               total        used        free      shared  buff/cache   available
+Mem:           15983       11178         402          49        4796        4804
+Swap:           3071           0        3071
+22:28:32 demo ilk: 
+22:29:34 hata satırı: 0
