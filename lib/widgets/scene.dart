@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import '../data/models.dart';
 import '../theme.dart';
+import '../util.dart';
 import 'motion.dart';
 
 /// Uygulamanın tek dünyası: her penceresi bir bölüm olan hastane ve nöbetin saatine göre
@@ -191,8 +192,9 @@ double _noise(num i) {
   return x - x.floorToDouble();
 }
 
-class _Block {
-  _Block(this.ids, this.cols, this.rows);
+/// Bir kategorinin binası: her pencere bir bölüm.
+class WindowBlock {
+  WindowBlock(this.ids, this.cols, this.rows);
   final List<String> ids;
   final int cols, rows;
   double x = 0;
@@ -214,7 +216,7 @@ class SceneLights extends ChangeNotifier {
 
   late final AnimationController _c;
   List<List<String>> _ids = const [];
-  List<_Block> blocks = const []; // sol: Destek, orta: Dahili, sağ: Cerrahi
+  List<WindowBlock> blocks = const []; // sol: Destek, orta: Dahili, sağ: Cerrahi
   Set<String> _lit = const {};
   Map<String, double> _from = const {};
   double _spread = 0;
@@ -238,16 +240,16 @@ class SceneLights extends ChangeNotifier {
     }
   }
 
-  static _Block _fit(List<String> ids, double shape) {
+  static WindowBlock _fit(List<String> ids, double shape) {
     final n = ids.length;
-    var best = _Block(ids, 3, (n / 3).ceil());
+    var best = WindowBlock(ids, 3, (n / 3).ceil());
     var score = double.infinity;
     for (var c = 2; c <= 9; c++) {
       final r = (n / c).ceil();
       final s = (c * r - n) * 1.2 + (r / c - shape).abs() * 7;
       if (s < score) {
         score = s;
-        best = _Block(ids, c, r);
+        best = WindowBlock(ids, c, r);
       }
     }
     return best;
@@ -579,7 +581,9 @@ class ScenePainter extends CustomPainter {
         final far = focusId == null || focusId == id ? 1.0 : 1 - 0.84 * view.focus;
         final vis = (cell > 0 ? 1.0 : show) * far;
         if (vis < 0.01) continue;
-        if (a > 0.01) {
+        if (a > 0.01 && focusId == id && view.focus > 0.5) {
+          glow(win.center.dx, win.center.dy, win.height * 1.7, amber, 0.5 * a * view.focus);
+        } else if (a > 0.01) {
           final g = a * vis * show * (0.4 + 0.6 * night);
           rrect(win.inflate(5.5 * z), 7 * z, amber.withValues(alpha: 0.09 * g));
           rrect(win.inflate(2.6 * z), 4.6 * z, amber.withValues(alpha: 0.18 * g));
@@ -981,7 +985,7 @@ class _Opening extends StatefulWidget {
 class _OpeningState extends State<_Opening> with TickerProviderStateMixin {
   late final _cam = SceneCamera(this);
   late final _twinkle = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
-  late final _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 200), value: 1);
+  late final _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 180), value: 1);
   Timer? _slow;
   bool _late = false, _started = false, _leaving = false;
   double _band = 0;
@@ -992,8 +996,7 @@ class _OpeningState extends State<_Opening> with TickerProviderStateMixin {
     if (_started) return;
     _started = true;
     final size = MediaQuery.sizeOf(context);
-    final now = DateTime.now();
-    final hour = now.hour + now.minute / 60;
+    final hour = sceneHour(currentShiftDate());
     final at = widget.lights.markCenter;
     // Yer ekranın altında, işaret tam ortada.
     _cam.prime(SceneView(
@@ -1033,11 +1036,14 @@ class _OpeningState extends State<_Opening> with TickerProviderStateMixin {
     _slow?.cancel();
     if (_late) setState(() => _late = false);
     _band = l.band;
-    await _cam.go(l.view.copyWith(extent: l.height),
-        duration: Duration(milliseconds: _cam.view.mark > 0.5 ? 900 : 620));
-    if (!mounted) return;
-    _twinkle.stop();
-    if (!calmMotion) await _fade.reverse().orCancel.catchError((_) {});
+    final ms = _cam.view.mark > 0.5 ? 800 : 600;
+    _cam.go(l.view.copyWith(extent: l.height), duration: Duration(milliseconds: ms));
+    if (!calmMotion) {
+      // Kamera yerine otururken başlık yazıları belirmeye başlar.
+      await Future<void>.delayed(Duration(milliseconds: (ms * 0.72).round()));
+      if (!mounted) return;
+      await _fade.reverse().orCancel.catchError((_) {});
+    }
     if (mounted) widget.onDone();
   }
 

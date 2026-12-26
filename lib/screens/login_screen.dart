@@ -77,9 +77,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
               HeadNote(AppConfig.slogan),
             ]),
           ),
-          bar: HeaderWidth(
-            max: 460,
-            child: SegmentGroup<bool>(
+          bar: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 428),
+              child: SegmentGroup<bool>(
               onDark: true,
               height: 52,
               items: const [(false, 'Giriş yap'), (true, 'Kayıt ol')],
@@ -90,13 +91,14 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 _info = null;
               }),
             ),
+            ),
           ),
         ),
         SliverToBoxAdapter(
           child: HeaderWidth(
             max: 460,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(4, 14, 4, MediaQuery.paddingOf(context).bottom + 28),
+              padding: EdgeInsets.fromLTRB(0, 14, 0, MediaQuery.paddingOf(context).bottom + 28),
               child: AutofillGroup(
                 child: Theme(
                   data: Theme.of(context).copyWith(

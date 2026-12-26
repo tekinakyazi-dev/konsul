@@ -24,8 +24,12 @@ class KButton extends StatelessWidget {
     this.height = 54,
     this.start = false,
     this.fontSize = 16,
+    this.note,
   });
   final String label;
+
+  /// Yazının üstündeki küçük açıklama.
+  final String? note;
   final VoidCallback? onTap;
   final IconData? icon;
   final Widget? leading;
@@ -73,12 +77,20 @@ class KButton extends StatelessWidget {
         else if (icon != null)
           Icon(icon, color: fg, size: 22),
         Flexible(
-          child: Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: start ? TextAlign.start : TextAlign.center,
-            style: TextStyle(color: fg, fontSize: fontSize, fontWeight: FontWeight.w700, height: 1.2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: start ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+            children: [
+              if (note != null)
+                Text(note!, style: TextStyle(color: fg, fontSize: 13.5, fontWeight: FontWeight.w600, height: 1.25)),
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: start ? TextAlign.start : TextAlign.center,
+                style: TextStyle(color: fg, fontSize: fontSize, fontWeight: FontWeight.w700, height: 1.2),
+              ),
+            ],
           ),
         ),
       ],

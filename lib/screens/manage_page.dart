@@ -116,9 +116,10 @@ class _ManagePageState extends State<ManagePage> with SingleTickerProviderStateM
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
                   if (loaded && missing.isNotEmpty)
                     KButton(
-                      label: 'Sıradaki eksik: ${missing.first.name}',
+                      note: 'Sıradaki eksik bölüm',
+                      label: missing.first.name,
                       start: true,
-                      height: 60,
+                      height: 64,
                       leading: const _PlusWindow(),
                       onTap: () =>
                           showConsultantForm(context, dep: missing.first, date: widget.date, queue: missing),
@@ -204,10 +205,10 @@ class _PlusWindow extends StatelessWidget {
   const _PlusWindow();
   @override
   Widget build(BuildContext context) => Container(
-        width: 26,
-        height: 31,
-        decoration: BoxDecoration(color: lamp, borderRadius: BorderRadius.circular(8)),
-        child: const Icon(Icons.add_rounded, color: lampInk, size: 22),
+        width: 34,
+        height: 40,
+        decoration: BoxDecoration(color: lamp, borderRadius: BorderRadius.circular(10)),
+        child: const Icon(Icons.add_rounded, color: lampInk, size: 26),
       );
 }
 

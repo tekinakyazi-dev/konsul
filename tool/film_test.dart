@@ -1,3 +1,4 @@
+// ignore_for_file: invalid_use_of_visible_for_testing_member
 // Açılışı ve geçişleri kare kare çizer (uydurma verilerle); .github/workflows/onizleme.yml videoya çevirir.
 //   flutter test tool/film_test.dart
 import 'dart:io';

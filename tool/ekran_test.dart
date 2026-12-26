@@ -10,8 +10,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:konsul/data/favorites.dart';
 import 'package:konsul/data/repo.dart';
+import 'package:konsul/screens/admin_screen.dart';
 import 'package:konsul/screens/department_screen.dart';
 import 'package:konsul/screens/history_screen.dart';
+import 'package:konsul/screens/import_screen.dart';
+import 'package:konsul/screens/invite_screen.dart';
 import 'package:konsul/screens/login_screen.dart';
 import 'package:konsul/screens/shell.dart';
 import 'package:konsul/theme.dart';
@@ -46,6 +49,7 @@ void main() {
       Size size = const Size(412, 915),
       bool loading = false,
       bool offline = false,
+      bool opening = false,
       Set<String> favs = const {'Kardiyoloji', 'Göz Hastalıkları'},
       int hour = 14,
       Future<void> Function(WidgetTester)? act}) {
@@ -67,7 +71,7 @@ void main() {
         builder: (c, child) => MediaQuery(
             data: MediaQuery.of(c).copyWith(
                 textScaler: TextScaler.linear(scale), padding: EdgeInsets.only(top: size.width < 900 ? 28 : 0)),
-            child: SceneHost(opening: false, child: child!)),
+            child: SceneHost(opening: opening, child: child!)),
         home: page,
       ));
       Future<void> settle() async {
@@ -125,6 +129,12 @@ void main() {
     }
     await t.tap(rich('Sıradaki eksik'));
   });
+  // Sunucu cevap vermezken: pencereler nöbetleşe yanar
+  shot('24-acilis-bekleme', const Scaffold(), opening: true, hour: 23);
+  shot('25-kayit', const LoginScreen(), size: const Size(412, 1100), act: (t) => t.tap(find.text('Kayıt ol')));
+  shot('26-davet', const InviteScreen());
+  shot('27-uyeler', AdminScreen(me: me));
+  shot('28-excel', ImportScreen(departments: deps));
   shot('21-kaydirilmis', Shell(me: me), act: (t) => t.drag(find.byType(CustomScrollView).first, const Offset(0, -420)));
   shot('22-yarin', Shell(me: me), act: (t) => t.tap(find.byIcon(Icons.chevron_right_rounded).first));
   shot('23-bolum-koyu-bos', DepartmentScreen(dep: dep('Enfeksiyon Hast'), initialDate: today.add(const Duration(days: 1))), dark: true, hour: 22);
