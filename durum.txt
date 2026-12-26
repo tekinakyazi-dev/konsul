@@ -1,0 +1,26 @@
+Physical size: 1080x2400
+Physical density: 420
+Starting: Intent { cmp=com.konsulrehber.app/com.konsul.konsul.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.konsulrehber.app/com.konsul.konsul.MainActivity
+TotalTime: 8638
+WaitTime: 8674
+Complete
+asil: pid=3361
+Starting: Intent { cmp=com.konsulrehber.app/com.konsul.konsul.MainActivity }
+Status: ok
+LaunchState: WARM
+Activity: com.konsulrehber.app/com.konsul.konsul.MainActivity
+TotalTime: 5304
+WaitTime: 5405
+Complete
+asil-yeniden: pid=3361
+Starting: Intent { cmp=com.konsulrehber.app/com.konsul.konsul.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.konsulrehber.app/com.konsul.konsul.MainActivity
+TotalTime: 5971
+WaitTime: 5989
+Complete
+demo: pid=
