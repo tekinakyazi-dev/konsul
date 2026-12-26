@@ -69,6 +69,22 @@ class SoftBorder extends OutlineInputBorder {
 
   @override
   SoftBorder scale(double t) => SoftBorder(borderSide: borderSide.scale(t), borderRadius: borderRadius * t);
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is OutlineInputBorder ? _mix(a, this, t) : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) => b is OutlineInputBorder ? _mix(this, b, t) : super.lerpTo(b, t);
+
+  static SoftBorder _mix(OutlineInputBorder a, OutlineInputBorder b, double t) => SoftBorder(
+      borderSide: BorderSide.lerp(a.borderSide, b.borderSide, t),
+      borderRadius: BorderRadius.lerp(a.borderRadius, b.borderRadius, t)!);
+
+  /// Etiket çerçevenin üstünde değil içinde durduğu için çerçevede boşluk bırakılmaz.
+  @override
+  void paint(Canvas canvas, Rect rect,
+          {double? gapStart, double gapExtent = 0, double gapPercentage = 0, TextDirection? textDirection}) =>
+      super.paint(canvas, rect, textDirection: textDirection);
 }
 
 ThemeData buildTheme(Brightness b) {
@@ -171,7 +187,7 @@ ThemeData buildTheme(Brightness b) {
     chipTheme: ChipThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       side: BorderSide.none,
-      backgroundColor: cs.card,
+      backgroundColor: cs.soft,
       selectedColor: cs.primary,
       labelStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w600, color: cs.onSurface),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),

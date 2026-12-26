@@ -100,7 +100,7 @@ class KButton extends StatelessWidget {
       opacity: onTap == null && state == KState.idle ? 0.5 : 1,
       child: TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: bg),
-        duration: calmMotion ? Duration.zero : const Duration(milliseconds: 180),
+        duration: calmMotion ? Duration.zero : const Duration(milliseconds: 90),
         builder: (_, c, child) => Pressable(
           color: c!,
           ink: fg,

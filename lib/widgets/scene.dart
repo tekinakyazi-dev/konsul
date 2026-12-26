@@ -98,7 +98,7 @@ class SceneView {
   }
 
   static SceneView stats(Size s, double hour) =>
-      SceneView(x: -s.width * 0.21 / 0.66, zoom: 0.66, sky: _sky(s, 176), hour: hour);
+      SceneView(x: -s.width * 0.21 / 0.52, zoom: 0.52, sky: _sky(s, 176), hour: hour);
 
   /// Hastanenin yanındaki sokak: ağaçlar, lambalar, tepeler.
   static SceneView profile(Size s, double hour, SceneLights lights) => _big(s)
@@ -957,7 +957,7 @@ class _SceneHostState extends State<SceneHost> with TickerProviderStateMixin {
         lights: _lights,
         camera: _camera,
         landing: _landing,
-        child: Stack(textDirection: TextDirection.ltr, children: [
+        child: Stack(textDirection: TextDirection.ltr, fit: StackFit.expand, children: [
           widget.child,
           if (_opening)
             Positioned.fill(
