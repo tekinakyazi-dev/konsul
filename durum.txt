@@ -1,0 +1,15 @@
+13:58:21 eski sürüm soğuk açılış 1: TotalTime: 4017
+13:58:32 eski sürüm soğuk açılış 2: TotalTime: 3804
+13:58:43 eski sürüm soğuk açılış 3: TotalTime: 4017
+13:58:59 yeni ilk: TotalTime: 3212
+13:59:12 yeni sürüm soğuk açılış 1: TotalTime: 4196
+13:59:23 yeni sürüm soğuk açılış 2: TotalTime: 3573
+13:59:33 yeni sürüm soğuk açılış 3: TotalTime: 2832
+13:59:39 görüntü 1-giris-ekrani, pid=6562
+13:59:41 geri tuşuyla çıkıldı
+TotalTime: 3129
+13:59:49 görüntü 2-yeniden-acilis, pid=6562
+13:59:53 görüntü 3-kayit, pid=6562
+13:59:58 görüntü 4-yatay, pid=6562
+14:00:02 görüntü 5-dik, pid=6562
+14:00:15 hata satırı: 0
