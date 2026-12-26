@@ -1,0 +1,18 @@
+               total        used        free      shared  buff/cache   available
+Mem:           15983        6651        4205          49        5520        9331
+Swap:           3071           0        3071
+[    8.829283] audit: type=1400 audit(1798324196.930:188): apparmor="DENIED" operation="sendmsg" class="file" profile="systemd-detect-virt" name="/att/systemd-detect-virt/run/systemd/notify" pid=1108 comm="systemd-detect-" requested_mask="w" denied_mask="w" fsuid=0 ouid=0
+[    8.906353] audit: type=1400 audit(1798324197.007:189): apparmor="STATUS" operation="profile_replace" info="same as current profile, skipping" profile="unconfined" name="rsyslogd" pid=1025 comm="apparmor_parser"
+[    8.994035] block nvme0n1: No UUID available providing old NGUID
+[    9.073677] NET: Registered PF_QIPCRTR protocol family
+[    9.089710] loop0: detected capacity change from 0 to 8
+[    9.236482] audit: type=1400 audit(1798324197.337:190): apparmor="STATUS" operation="profile_replace" info="same as current profile, skipping" profile="unconfined" name="/usr/lib/snapd/snap-confine" pid=1287 comm="apparmor_parser"
+[    9.546189] audit: type=1400 audit(1798324197.647:191): apparmor="STATUS" operation="profile_load" profile="unconfined" name="docker-default" pid=1441 comm="apparmor_parser"
+[    9.775180] Initializing XFRM netlink socket
+[    9.791727] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[    9.941179] systemd-fstab-generator[1761]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   10.158940] systemd-fstab-generator[1837]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   10.352048] Adding 3145724k swap on /swapfile.  Priority:-1 extents:4 across:67854332k SS
+[   49.191965] hv_balloon: Max. dynamic memory size: 16384 MB
+[  187.254167] /proc/cgroups lists only v1 controllers, use cgroup.controllers of root cgroup for v2 info
+[  365.947783] kvm: kvm [3967]: vcpu0, guest rIP: 0xffffffff9a803a51 Unhandled WRMSR(0xc0010007) = 0xffff

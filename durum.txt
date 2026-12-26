@@ -1,0 +1,33 @@
+               total        used        free      shared  buff/cache   available
+Mem:           15983       10117         344          49        5915        5865
+Swap:           3071           0        3071
+22:37:13 demo ilk: TotalTime: 2562
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:19 görüntü 1-guncel, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:22 görüntü 2-profil, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:25 görüntü 3-giris, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:28 görüntü 4-form, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:30 görüntü 5-form-dolu, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:32 görüntü 6-form-kapandi, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:35 görüntü 7-giris-kaydir, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:38 görüntü 8-bolum, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:41 görüntü 9-geri, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:44 görüntü 10-guncel, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:46 görüntü 11-iletisim, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:53 görüntü 12-pano, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:55 görüntü 13-pano-alt, pid=2577
+  mCurrentFocus=Window{7c3628d u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+22:37:58 görüntü 14-son, pid=2577
+22:38:25 hata satırı: 0
