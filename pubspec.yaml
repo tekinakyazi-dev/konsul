@@ -56,6 +56,7 @@ flutter_launcher_icons:
   image_path: "assets/icon.png"
   adaptive_icon_background: "#0A3440"
   adaptive_icon_foreground: "assets/icon_fg.png"
+  adaptive_icon_monochrome: "assets/icon_mono.png"
   min_sdk_android: 21
   web:
     generate: true

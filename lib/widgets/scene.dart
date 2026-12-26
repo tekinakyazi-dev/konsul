@@ -180,6 +180,9 @@ class SceneCamera extends ChangeNotifier {
 
 // ============================================================ Pencereler
 
+/// İşaretin sönük köşe pencereleri (simge ve açılış resmiyle aynı renk).
+const markDim = Color(0xFF1B4C58);
+
 const _cellW = 17.0, _cellH = 19.0, _winW = 10.5, _winH = 12.5;
 
 double _noise(num i) {
@@ -537,6 +540,7 @@ class ScenePainter extends CustomPainter {
     // Bloklar
     final amber = lamp, blockAlpha = show * (1 - view.focus);
     final side = Color.lerp(wall, Colors.white, 0.07)!;
+    final dim = Color.lerp(s.dim, markDim, m)!;
     for (var b = 0; b < lights.blocks.length; b++) {
       final block = lights.blocks[b];
       final r = Rect.fromLTRB(sx(block.x), sy(-block.h), sx(block.x + block.w), sy(6));
@@ -579,7 +583,7 @@ class ScenePainter extends CustomPainter {
           rrect(win.inflate(5.5 * z), 7 * z, amber.withValues(alpha: 0.09 * g));
           rrect(win.inflate(2.6 * z), 4.6 * z, amber.withValues(alpha: 0.18 * g));
         }
-        rrect(win, 2.6 * z, Color.lerp(s.dim, amber, a)!.withValues(alpha: vis));
+        rrect(win, 2.6 * z, Color.lerp(dim, amber, a)!.withValues(alpha: vis));
         if (a > 0.01) {
           rrect(Rect.fromLTRB(win.left + 1.4 * z, win.center.dy, win.right - 1.4 * z, win.bottom - 1.4 * z), 1.6 * z,
               lampHot.withValues(alpha: 0.85 * a * vis));
@@ -721,7 +725,7 @@ class _MarkPainter extends CustomPainter {
         final win = Rect.fromCenter(
             center: size.center(Offset(c * _cellW * z, r * _cellH * z)), width: _winW * z, height: _winH * z);
         canvas.drawRRect(RRect.fromRectAndRadius(win, Radius.circular(2.6 * z)),
-            Paint()..color = on ? lamp : const Color(0xFF1B4C58));
+            Paint()..color = on ? lamp : markDim);
         if (on) {
           canvas.drawRRect(
               RRect.fromLTRBR(win.left + 1.4 * z, win.center.dy, win.right - 1.4 * z, win.bottom - 1.4 * z,

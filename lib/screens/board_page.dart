@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../data/favorites.dart';
 import '../data/models.dart';
 import '../services/widget_sync.dart';
+import '../theme.dart';
 import '../util.dart';
 import '../widgets/buttons.dart';
 import '../widgets/common.dart';

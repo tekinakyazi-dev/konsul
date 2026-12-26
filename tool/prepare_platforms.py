@@ -138,7 +138,7 @@ res = ROOT / "android/app/src/main/res"
 (res / "drawable").mkdir(parents=True, exist_ok=True)
 (res / "drawable/konsul_widget_bg.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="315" android:startColor="#0E7C75" android:endColor="#053F3C" />
+    <gradient android:angle="315" android:startColor="#0B5662" android:endColor="#06303A" />
     <corners android:radius="24dp" />
 </shape>
 """, encoding="utf-8")
@@ -152,7 +152,7 @@ res = ROOT / "android/app/src/main/res"
     android:background="@drawable/konsul_widget_bg">
     <TextView android:id="@+id/widget_title"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold"
+        android:textColor="#FFC95C" android:textSize="15sp" android:textStyle="bold"
         android:text="Konsül" />
     <TextView android:id="@+id/widget_body"
         android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
@@ -174,6 +174,79 @@ res = ROOT / "android/app/src/main/res"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen" />
 """, encoding="utf-8")
+
+# ---------- Açılış ekranı ----------
+# Uygulama simgesindeki işaret (artı biçiminde yanan beş pencere) ekranın ortasında, lib/widgets/scene.dart
+# içindeki _Opening.markZoom ile aynı boyda durur; Flutter'ın ilk karesi bunun aynısıdır, geçiş görünmez.
+SPLASH = "#0A3440"
+CELL_W, CELL_H, WIN_W, WIN_H, ZOOM = 17.0, 19.0, 10.5, 12.5, 2.2
+
+
+def windows():
+    """(x, y, w, h, yarıçap, renk, saydamlık) listesi; orta nokta 0,0."""
+    out = []
+    for c in (-1, 0, 1):
+        for r in (-1, 0, 1):
+            on = abs(c) + abs(r) < 2
+            x, y = (c * CELL_W - WIN_W / 2) * ZOOM, (r * CELL_H - WIN_H / 2) * ZOOM
+            out.append((x, y, WIN_W * ZOOM, WIN_H * ZOOM, 2.6 * ZOOM, "#FFC95C" if on else "#1B4C58", 1, on, c, r))
+            if on:
+                out.append((x + 1.4 * ZOOM, r * CELL_H * ZOOM, (WIN_W - 2.8) * ZOOM, (WIN_H / 2 - 1.4) * ZOOM,
+                            1.6 * ZOOM, "#FFEFC2", 0.85, on, c, r))
+    return out
+
+
+def rounded(x, y, w, h, r):
+    return (f"M{x + r:.2f},{y:.2f}h{w - 2 * r:.2f}a{r:.2f},{r:.2f} 0 0 1 {r:.2f},{r:.2f}v{h - 2 * r:.2f}"
+            f"a{r:.2f},{r:.2f} 0 0 1 {-r:.2f},{r:.2f}h{-(w - 2 * r):.2f}a{r:.2f},{r:.2f} 0 0 1 {-r:.2f},{-r:.2f}"
+            f"v{-(h - 2 * r):.2f}a{r:.2f},{r:.2f} 0 0 1 {r:.2f},{-r:.2f}z")
+
+
+paths = "\n".join(
+    f'    <path android:fillColor="{col}" android:fillAlpha="{a}" android:pathData="{rounded(x + 144, y + 144, w, h, rad)}" />'
+    for x, y, w, h, rad, col, a, *_ in windows())
+(res / "drawable/konsul_splash.xml").write_text(f"""<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+{paths}
+</vector>
+""", encoding="utf-8")
+for folder in ("drawable", "drawable-v21"):
+    (res / folder).mkdir(exist_ok=True)
+    (res / folder / "launch_background.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/konsul_splash" />
+    <item android:gravity="center" android:width="288dp" android:height="288dp" android:drawable="@drawable/konsul_splash" />
+</layer-list>
+""", encoding="utf-8")
+(res / "values/konsul_colors.xml").write_text(f"""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="konsul_splash">{SPLASH}</color>
+</resources>
+""", encoding="utf-8")
+for folder in ("values", "values-night"):
+    f = res / folder / "styles.xml"
+    x = f.read_text(encoding="utf-8")
+    # Flutter ilk kareyi çizene kadar beyaz ekran görünmesin
+    x = x.replace("?android:colorBackground", "@color/konsul_splash")
+    f.write_text(x, encoding="utf-8")
+for folder, parent in (("values-v31", "Theme.Light.NoTitleBar"), ("values-night-v31", "Theme.Black.NoTitleBar")):
+    (res / folder).mkdir(exist_ok=True)
+    (res / folder / "styles.xml").write_text(f"""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@android:style/{parent}">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/konsul_splash</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/konsul_splash</item>
+    </style>
+</resources>
+""", encoding="utf-8")
+
+# Android 14+ geri hareketinde önizleme
+s = mf.read_text(encoding="utf-8")
+if "enableOnBackInvokedCallback" not in s:
+    s = s.replace("<application", '<application\n        android:enableOnBackInvokedCallback="true"', 1)
+mf.write_text(s, encoding="utf-8")
 
 # ---------- R8 (küçültme) koruma kuralları ----------
 # home_widget -> WorkManager -> Room: oluşturulan WorkDatabase_Impl silinirse uygulama açılışta çöker.
@@ -208,13 +281,30 @@ h = re.sub(r'<meta name="description" content="[^"]*">',
 h = re.sub(r'<meta name="apple-mobile-web-app-title" content="[^"]*">',
            f'<meta name="apple-mobile-web-app-title" content="{LABEL}">', h)
 h = h.replace('<html>', '<html lang="tr">', 1)
+if 'id="acilis"' not in h:
+    rects = "".join(
+        f'<rect x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{hh:.2f}" rx="{rad:.2f}" fill="{col}" fill-opacity="{a}"'
+        + ("" if on else f' class="k" style="animation-delay:{[-1, 1].index(c) * 0.6 + [-1, 1].index(r) * 1.2:.1f}s"') + "/>"
+        for x, y, w, hh, rad, col, a, on, c, r in windows())
+    h = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + f"""
+  <style>
+    html, body {{ background: {SPLASH}; margin: 0; }}
+    #acilis {{ position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: {SPLASH}; }}
+    @media (prefers-reduced-motion: no-preference) {{
+      #acilis .k {{ animation: yan 2.4s ease-in-out infinite; }}
+      @keyframes yan {{ 0%, 45%, 100% {{ fill: #1B4C58; }} 20% {{ fill: #FFC95C; }} }}
+    }}
+  </style>
+  <div id="acilis" role="status" aria-label="Konsül açılıyor"><svg width="98" height="112" viewBox="-49 -56 98 112">{rects}</svg></div>
+  <script>addEventListener('flutter-first-frame', function () {{ var a = document.getElementById('acilis'); if (a) a.remove(); }});</script>
+""", h, count=1)
 idx.write_text(h, encoding="utf-8")
 
 man = ROOT / "web/manifest.json"
 m = json.loads(man.read_text(encoding="utf-8"))
 m.update({"name": f"{LABEL} – Nöbetçi Konsültan Rehberi", "short_name": LABEL,
-          "description": "Nöbetçi konsültan hekim rehberi", "background_color": "#0B6E69",
-          "theme_color": "#0B6E69", "lang": "tr", "start_url": "."})
+          "description": "Nöbetçi konsültan hekim rehberi", "background_color": SPLASH,
+          "theme_color": SPLASH, "lang": "tr", "start_url": "."})
 man.write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
 
 print("Platform dosyaları Konsül için ayarlandı.")
