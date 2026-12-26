@@ -1,0 +1,4 @@
+13:56:31 demo ilk: TotalTime: 2889
+13:56:37 görüntü 1-guncel, pid=6014
+13:56:40 görüntü 2-profil, pid=6014
+13:58:35 hata satırı: 0
