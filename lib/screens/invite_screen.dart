@@ -4,6 +4,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../config.dart';
 import '../theme.dart';
+import '../widgets/buttons.dart';
+import '../widgets/common.dart';
+import '../widgets/scene.dart';
 
 /// Servis panosuna asılacak davet QR kodu: okutan kişi kayıt ekranına gelir.
 class InviteScreen extends StatelessWidget {
@@ -25,19 +28,14 @@ class InviteScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
                 decoration: BoxDecoration(
-                  color: brandSeed,
-                  borderRadius: BorderRadius.circular(16),
+                  color: petrolDeep,
+                  borderRadius: BorderRadius.circular(32),
                 ),
                 child: Column(spacing: 14, children: [
                   Row(mainAxisAlignment: MainAxisAlignment.center, spacing: 10, children: [
-                    Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(11)),
-                      child: const Icon(Icons.add_rounded, color: brandSeed, size: 30),
-                    ),
+                    const KonsulMark(size: 40, tile: null),
                     Text(AppConfig.appName,
-                        style: t.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                        style: t.headlineSmall?.copyWith(color: Colors.white, fontSize: 26)),
                   ]),
                   Text('Nöbetçi konsültanlar cebinizde',
                       style: t.titleSmall?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
@@ -49,9 +47,9 @@ class InviteScreen extends StatelessWidget {
                       size: 230,
                       backgroundColor: Colors.white,
                       errorCorrectionLevel: QrErrorCorrectLevel.M,
-                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: brandDeep),
+                      eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: petrolDeep),
                       dataModuleStyle: const QrDataModuleStyle(
-                          dataModuleShape: QrDataModuleShape.square, color: brandDeep),
+                          dataModuleShape: QrDataModuleShape.square, color: petrolDeep),
                     ),
                   ),
                   Text('Kamerayla okutun, kayıt olun',
@@ -62,13 +60,13 @@ class InviteScreen extends StatelessWidget {
               ),
               SelectableText(AppConfig.webUrl,
                   textAlign: TextAlign.center, style: TextStyle(color: cs.primary, fontWeight: FontWeight.w700)),
-              FilledButton.icon(
-                onPressed: () {
+              KButton(
+                label: 'Bağlantıyı kopyala',
+                icon: Icons.link_rounded,
+                onTap: () {
                   Clipboard.setData(const ClipboardData(text: AppConfig.webUrl));
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Bağlantı kopyalandı')));
+                  toast(context, 'Bağlantı kopyalandı');
                 },
-                icon: const Icon(Icons.link_rounded),
-                label: const Text('Bağlantıyı kopyala'),
               ),
               Text('Panoya asmak için bu ekranın görüntüsünü alıp yazdırabilirsiniz.',
                   textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),

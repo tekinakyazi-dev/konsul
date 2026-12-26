@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../theme.dart';
+import '../widgets/buttons.dart';
 import '../widgets/common.dart';
 
 /// Yönetici: kim, neyi, ne zaman değiştirdi; tek dokunuşla geri alma.
@@ -97,31 +98,27 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 860),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(spacing: 8, children: [
-                              for (final f in ['Tümü', 'Eklenen', 'Düzenlenen', 'Silinen'])
-                                ChoiceChip(
-                                  label: Text(f),
-                                  selected: _filter == f,
-                                  showCheckmark: false,
-                                  onSelected: (_) => setState(() => _filter = f),
-                                ),
-                            ]),
+                          SegmentGroup<String>(
+                            items: const [
+                              ('Tümü', 'Tümü'),
+                              ('Eklenen', 'Eklenen'),
+                              ('Düzenlenen', 'Düzenlenen'),
+                              ('Silinen', 'Silinen'),
+                            ],
+                            value: _filter,
+                            onChanged: (f) => setState(() => _filter = f),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 14),
                           if (list.isEmpty)
                             const EmptyState(icon: Icons.history_rounded, title: 'Kayıt yok')
                           else
-                            Card(
-                              clipBehavior: Clip.antiAlias,
-                              child: Column(children: [
-                                for (var i = 0; i < list.length; i++) ...[
-                                  if (i > 0) const Divider(indent: 64),
-                                  _Row(h: list[i], dept: names[list[i].departmentId] ?? 'Silinmiş bölüm', onUndo: _undo),
-                                ],
-                              ]),
-                            ),
+                            for (final (i, h) in list.indexed)
+                              Container(
+                                margin: EdgeInsets.only(bottom: i == list.length - 1 ? 0 : 2.5),
+                                decoration: BoxDecoration(
+                                    color: cs.card, borderRadius: groupRadius(first: i == 0, last: i == list.length - 1)),
+                                child: _Row(h: h, dept: names[h.departmentId] ?? 'Silinmiş bölüm', onUndo: _undo),
+                              ),
                           Padding(
                             padding: const EdgeInsets.only(top: 12),
                             child: Text('Son ${all.length} değişiklik gösteriliyor.',
@@ -151,7 +148,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final (IconData icon, Color color, String verb) = switch (h.action) {
-      'INSERT' => (Icons.add_circle_rounded, cs.brightness == Brightness.light ? callGreen : const Color(0xFF4ADE80), 'ekledi'),
+      'INSERT' => (Icons.add_circle_rounded, cs.good, 'ekledi'),
       'DELETE' => (Icons.remove_circle_rounded, cs.error, 'sildi'),
       _ => (Icons.edit_rounded, cs.onSurfaceVariant, 'düzenledi'),
     };
@@ -168,10 +165,10 @@ class _Row extends StatelessWidget {
               TextSpan(text: ' $verb'),
             ])),
             Text('${h.title} ${h.name}', style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text('$dept${shift.isEmpty ? '' : ' · $shift nöbeti'}',
+            Text('$dept${shift.isEmpty ? '' : ', $shift nöbeti'}',
                 style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
             for (final c in h.changes)
-              Text(c, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5, fontStyle: FontStyle.italic)),
+              Text(c, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13.5)),
             Text(when, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
           ]),
         ),

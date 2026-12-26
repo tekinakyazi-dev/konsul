@@ -4,6 +4,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../util.dart';
+import '../widgets/common.dart';
 
 /// Yönetici: üyelik onayları ve üye yönetimi.
 class AdminScreen extends StatelessWidget {
@@ -26,12 +28,12 @@ class AdminScreen extends StatelessWidget {
         body: StreamBuilder<List<Profile>>(
           stream: Repo.instance.allProfiles(),
           builder: (context, snap) {
-            if (snap.hasError) return Center(child: Text(trError(snap.error!)));
-            if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+            if (snap.hasError) return ErrorView(error: snap.error!);
+            if (!snap.hasData) return const SkeletonList();
             final all = snap.data!;
             Widget list(String status, String empty) {
               final items = all.where((p) => p.status == status).toList();
-              if (items.isEmpty) return Center(child: Text(empty));
+              if (items.isEmpty) return EmptyState(icon: Icons.how_to_reg_rounded, title: empty);
               return Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 900),
@@ -44,9 +46,9 @@ class AdminScreen extends StatelessWidget {
             }
 
             return TabBarView(children: [
-              list('pending', 'Onay bekleyen kimse yok.'),
-              list('approved', 'Onaylı üye yok.'),
-              list('rejected', 'Reddedilen üye yok.'),
+              list('pending', 'Onay bekleyen kimse yok'),
+              list('approved', 'Onaylı üye yok'),
+              list('rejected', 'Reddedilen üye yok'),
             ]);
           },
         ),
@@ -83,13 +85,14 @@ class _MemberCard extends StatelessWidget {
           Row(children: [
             Expanded(
               child: Text(p.display,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  style: Theme.of(context).textTheme.titleMedium),
             ),
             if (p.isAdmin) Chip(label: const Text('Yönetici'), backgroundColor: cs.primaryContainer),
           ]),
           Text(p.department),
           const SizedBox(height: 2),
-          Text('${p.email}  •  ${p.phone}', style: TextStyle(color: cs.onSurfaceVariant)),
+          Text(p.email, style: TextStyle(color: cs.onSurfaceVariant)),
+          if (p.phone.isNotEmpty) Text(formatPhone(p.phone), style: TextStyle(color: cs.onSurfaceVariant)),
           if (date.isNotEmpty)
             Text('Kayıt: $date', style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
           const SizedBox(height: 6),

@@ -15,8 +15,8 @@ class RingStat extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Column(mainAxisSize: MainAxisSize.min, spacing: 8, children: [
       SizedBox(
-        width: 84,
-        height: 84,
+        width: 88,
+        height: 88,
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: value.clamp(0, 1)),
           duration: const Duration(milliseconds: 900),
@@ -24,14 +24,14 @@ class RingStat extends StatelessWidget {
           builder: (_, v, _) => CustomPaint(
             painter: _RingPainter(v, color, cs.surfaceContainerHighest),
             child: Center(
-              child: Text('${(v * 100).round()}%',
+              child: Text('%${(v * 100).round()}',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
             ),
           ),
         ),
       ),
       Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-      Text(caption, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
+      Text(caption, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13.5, fontWeight: FontWeight.w600)),
     ]);
   }
 }
@@ -44,7 +44,7 @@ class _RingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = 9.0;
+    const stroke = 10.0;
     final r = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
     final base = Paint()
       ..style = PaintingStyle.stroke
@@ -182,8 +182,8 @@ class _BarPainter extends CustomPainter {
       final x = leftW + slot * i + (slot - barW) / 2;
       final rect = RRect.fromRectAndCorners(
         Rect.fromLTWH(x, plotH - h, barW, h),
-        topLeft: const Radius.circular(4),
-        topRight: const Radius.circular(4),
+        topLeft: Radius.circular(barW * 0.32),
+        topRight: Radius.circular(barW * 0.32),
       );
       canvas.drawRRect(rect, Paint()..color = (selected == i) ? color : muted);
       final showLabel = n <= 10 || i % 2 == (n - 1) % 2 || selected == i;
@@ -205,7 +205,7 @@ class _BarPainter extends CustomPainter {
       {double width = 40, TextAlign align = TextAlign.left, bool bold = false}) {
     final tp = TextPainter(
       text: TextSpan(
-          text: s, style: TextStyle(fontFamily: 'PlusJakartaSans', fontSize: size, color: color, fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
+          text: s, style: TextStyle(fontFamily: 'KonsulText', fontSize: size, color: color, fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
       textAlign: align,
       textDirection: TextDirection.ltr,
     )..layout(minWidth: width, maxWidth: width);

@@ -18,6 +18,7 @@ import 'package:konsul/screens/login_screen.dart';
 import 'package:konsul/screens/shell.dart';
 import 'package:konsul/theme.dart';
 import 'package:konsul/util.dart';
+import 'package:konsul/widgets/scene.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Department d(String id, String name, String cat, [String? parent]) =>
@@ -89,6 +90,12 @@ class FakeRepo extends Repo {
           for (final c in cons.take(4 + (i * 5) % 6)) k(c.departmentId, c.title, c.name, c.phone, c.shiftType, ago: i),
       ];
   @override
+  Future<List<Consultant>> recentConsultants(String departmentId) async => [
+        for (final c in cons.where((c) => c.departmentId == departmentId)) c,
+        k(departmentId, 'Uzm. Dr.', 'Deneme Yıldız', '05000000021', 'İcap', ago: 1),
+        k(departmentId, 'Asistan Dr.', 'Örnek Çakır', '05000000022', '24 Saat', ago: 2),
+      ];
+  @override
   Stream<List<Profile>> allProfiles() => Stream.value([me]);
   @override
   Future<List<HistoryEntry>> history({int limit = 200}) async => [
@@ -135,8 +142,10 @@ void main() {
       bool loading = false,
       bool offline = false,
       Set<String> favs = const {'kar', 'uro'},
+      int hour = 14,
       Future<void> Function(WidgetTester)? act}) {
     testWidgets(name, (t) async {
+      clock = () => DateTime(2026, 12, 26, hour, 30);
       Repo.instance = FakeRepo(loading: loading, offline: offline);
       favorites.value = favs;
       t.view.devicePixelRatio = 2;
@@ -151,7 +160,7 @@ void main() {
         builder: (c, child) => MediaQuery(
             data: MediaQuery.of(c).copyWith(
                 textScaler: TextScaler.linear(scale), padding: EdgeInsets.only(top: size.width < 900 ? 28 : 0)),
-            child: child!),
+            child: SceneHost(opening: false, child: child!)),
         home: page,
       ));
       Future<void> settle() async {
@@ -171,23 +180,36 @@ void main() {
 
   Future<void> tab(WidgetTester t, String s) => t.tap(find.text(s).last);
 
+  final today = DateTime(2026, 12, 26);
+  Finder rich(String s) => find.textContaining(s, findRichText: true).first;
+
   shot('01-guncel', Shell(me: me));
-  shot('02-guncel-koyu', Shell(me: me), dark: true);
+  shot('02-guncel-koyu', Shell(me: me), dark: true, hour: 22);
   shot('03-guncel-buyuk-yazi', Shell(me: me), scale: 2);
-  shot('04-iletisim', Shell(me: me), act: (t) => t.tap(find.textContaining('Örnek Yılmaz', findRichText: true).first));
-  shot('05-giris', Shell(me: me), act: (t) => tab(t, 'Giriş'));
+  shot('04-iletisim', Shell(me: me), hour: 18, act: (t) => t.tap(rich('Örnek Yılmaz')));
+  shot('05-giris', Shell(me: me), hour: 18, act: (t) => tab(t, 'Giriş'));
   shot('06-pano', Shell(me: me), act: (t) => tab(t, 'Pano'));
+  shot('07-profil', Shell(me: me), hour: 6, act: (t) => tab(t, 'Profil'));
+  shot('08-bolum', DepartmentScreen(dep: deps.first, initialDate: today));
+  shot('09-uye-girisi', const LoginScreen(), hour: 20);
+  shot('10-yukleniyor', Shell(me: me), loading: true, hour: 10);
+  shot('11-genis-ekran', Shell(me: me), size: const Size(1280, 800));
+  shot('12-gecmis', const HistoryScreen());
+  shot('13-giris-koyu', Shell(me: me), dark: true, hour: 3, act: (t) => tab(t, 'Giriş'));
   shot('14-pano-alt', Shell(me: me), size: const Size(412, 1900), act: (t) => tab(t, 'Pano'));
   shot('15-guncel-uzun', Shell(me: me), size: const Size(412, 1900));
   shot('16-baglanti-yok', Shell(me: me), offline: true);
   shot('17-baglanti-yok-giris', Shell(me: me), offline: true, dark: true, act: (t) => tab(t, 'Giriş'));
   shot('18-baglanti-yok-buyuk', Shell(me: me), offline: true, scale: 2);
-  shot('19-baglanti-yok-bolum', DepartmentScreen(dep: deps.first, initialDate: currentShiftDate()), offline: true);
-  shot('07-profil', Shell(me: me), act: (t) => tab(t, 'Profil'));
-  shot('08-bolum', DepartmentScreen(dep: deps.first, initialDate: currentShiftDate()));
-  shot('09-uye-girisi', const LoginScreen());
-  shot('10-yukleniyor', Shell(me: me), loading: true);
-  shot('11-genis-ekran', Shell(me: me), size: const Size(1280, 800));
-  shot('12-gecmis', const HistoryScreen());
-  shot('13-giris-koyu', Shell(me: me), dark: true, act: (t) => tab(t, 'Giriş'));
+  shot('19-baglanti-yok-bolum', DepartmentScreen(dep: deps.first, initialDate: today), offline: true);
+  shot('20-form', Shell(me: me), hour: 18, act: (t) async {
+    await tab(t, 'Giriş');
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 120));
+    }
+    await t.tap(rich('Sıradaki eksik'));
+  });
+  shot('21-kaydirilmis', Shell(me: me), act: (t) => t.drag(find.byType(CustomScrollView).first, const Offset(0, -420)));
+  shot('22-yarin', Shell(me: me), act: (t) => t.tap(find.byIcon(Icons.chevron_right_rounded).first));
+  shot('23-bolum-koyu-bos', DepartmentScreen(dep: deps[13], initialDate: today), dark: true, hour: 22);
 }

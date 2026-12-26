@@ -9,7 +9,9 @@ import '../data/models.dart';
 import '../data/repo.dart';
 import '../services/xlsx_reader.dart';
 import '../util.dart';
+import '../widgets/buttons.dart';
 import '../widgets/common.dart';
+import '../theme.dart';
 
 /// Excel (.xlsx) veya CSV dosyasından toplu nöbet listesi yükleme.
 /// Sütunlar (başlık satırıyla, sırası önemsiz):
@@ -238,10 +240,12 @@ class _ImportScreenState extends State<ImportScreen> {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: FilledButton.icon(
-                  onPressed: _busy ? null : _upload,
-                  icon: const Icon(Icons.cloud_upload_rounded),
-                  label: Text(_busy ? 'Yükleniyor…' : '$good kaydı yükle${bad > 0 ? ' ($bad hatalı atlanacak)' : ''}'),
+                child: KButton(
+                  height: 58,
+                  icon: Icons.cloud_upload_rounded,
+                  state: _busy ? KState.busy : KState.idle,
+                  label: '$good kaydı yükle${bad > 0 ? ' ($bad hatalı atlanacak)' : ''}',
+                  onTap: _busy ? null : _upload,
                 ),
               ),
             ),
@@ -263,7 +267,7 @@ class _ImportScreenState extends State<ImportScreen> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Excel veya CSV dosyası',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                            style: Theme.of(context).textTheme.titleMedium),
                         Text('Aylık nöbet çizelgesini tek seferde yükleyin.',
                             style: TextStyle(color: cs.onSurfaceVariant)),
                       ]),
@@ -282,20 +286,23 @@ class _ImportScreenState extends State<ImportScreen> {
                   ),
                   Row(spacing: 10, children: [
                     Expanded(
-                      child: FilledButton.icon(
-                        onPressed: _pick,
-                        icon: const Icon(Icons.upload_file_rounded),
-                        label: Text(_file == null ? 'Dosya seç' : 'Başka dosya seç'),
-                      ),
+                      flex: 3,
+                      child: KButton(
+                          label: _file == null ? 'Dosya seç' : 'Başka dosya seç',
+                          icon: Icons.upload_file_rounded,
+                          onTap: _pick),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        Clipboard.setData(const ClipboardData(text: sampleCsv));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Örnek tablo kopyalandı; Excel\'e yapıştırabilirsiniz')));
-                      },
-                      icon: const Icon(Icons.content_copy_rounded),
-                      label: const Text('Örnek'),
+                    Expanded(
+                      flex: 2,
+                      child: KButton(
+                        label: 'Örnek',
+                        icon: Icons.content_copy_rounded,
+                        tone: KTone.tonal,
+                        onTap: () {
+                          Clipboard.setData(const ClipboardData(text: sampleCsv));
+                          toast(context, 'Örnek tablo kopyalandı, Excel\'e yapıştırabilirsiniz');
+                        },
+                      ),
                     ),
                   ]),
                 ]),
@@ -308,7 +315,7 @@ class _ImportScreenState extends State<ImportScreen> {
               ),
             if (_rows.isNotEmpty) ...[
               SectionLabel(_file ?? 'Önizleme',
-                  trailing: Text('$good hazır · $bad hatalı',
+                  trailing: Text(bad > 0 ? '$good hazır, $bad hatalı' : '$good hazır',
                       style: TextStyle(color: bad > 0 ? cs.error : cs.onSurfaceVariant, fontWeight: FontWeight.w700))),
               Card(
                 clipBehavior: Clip.antiAlias,
@@ -321,7 +328,7 @@ class _ImportScreenState extends State<ImportScreen> {
                       return ListTile(
                         dense: true,
                         leading: Icon(c == null ? Icons.error_rounded : Icons.check_circle_rounded,
-                            color: c == null ? cs.error : const Color(0xFF16A34A)),
+                            color: c == null ? cs.error : cs.good),
                         title: Text(c == null ? 'Satır ${r.line}: ${r.error}' : '${c.title} ${c.name}',
                             style: TextStyle(fontWeight: FontWeight.w700, color: c == null ? cs.error : null)),
                         subtitle: Text(c == null

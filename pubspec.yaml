@@ -32,28 +32,33 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   fonts:
-    - family: PlusJakartaSans
+    # Google Sans Flex'ten (SIL OFL) yuvarlatılmış olarak üretildi; bkz. assets/fonts/OFL.txt
+    - family: KonsulText
       fonts:
-        - asset: assets/fonts/PlusJakartaSans-400.ttf
+        - asset: assets/fonts/KonsulText-400.ttf
           weight: 400
-        - asset: assets/fonts/PlusJakartaSans-500.ttf
+        - asset: assets/fonts/KonsulText-500.ttf
           weight: 500
-        - asset: assets/fonts/PlusJakartaSans-600.ttf
+        - asset: assets/fonts/KonsulText-600.ttf
           weight: 600
-        - asset: assets/fonts/PlusJakartaSans-700.ttf
+        - asset: assets/fonts/KonsulText-700.ttf
           weight: 700
-        - asset: assets/fonts/PlusJakartaSans-800.ttf
+    - family: KonsulWide
+      fonts:
+        - asset: assets/fonts/KonsulWide-700.ttf
+          weight: 700
+        - asset: assets/fonts/KonsulWide-800.ttf
           weight: 800
 
 flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/icon.png"
-  adaptive_icon_background: "#0B6E69"
+  adaptive_icon_background: "#0A3440"
   adaptive_icon_foreground: "assets/icon_fg.png"
   min_sdk_android: 21
   web:
     generate: true
     image_path: "assets/icon.png"
-    background_color: "#0B6E69"
-    theme_color: "#0B6E69"
+    background_color: "#0A3440"
+    theme_color: "#0A3440"

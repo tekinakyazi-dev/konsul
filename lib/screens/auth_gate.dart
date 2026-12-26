@@ -3,14 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../config.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
-import 'shell.dart';
+import '../util.dart';
+import '../widgets/buttons.dart';
+import '../widgets/common.dart';
+import '../widgets/motion.dart';
+import '../widgets/scene.dart';
 import 'login_screen.dart';
+import 'shell.dart';
 
 /// Oturum ve onay durumuna göre doğru ekranı gösterir:
 /// giriş yok -> Giriş/Kayıt, onay bekliyor -> Bekleme, onaylı -> Ana ekran.
+/// Ekranlar arasında sahne yerinde kalır, kamera yeni ekrana kayar.
 class AuthGate extends StatefulWidget {
   const AuthGate({super.key});
   @override
@@ -43,78 +48,116 @@ class _AuthGateState extends State<AuthGate> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    if (_uid == null) return const LoginScreen();
-    return StreamBuilder<Profile?>(
-      key: ValueKey(_uid),
-      stream: _profile,
-      builder: (context, snap) {
-        if (snap.hasError) {
-          return _Message(
-            icon: Icons.wifi_off,
-            title: 'Bağlantı hatası',
-            text: trError(snap.error!),
-          );
-        }
-        final p = snap.data;
-        if (p == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        if (p.approved) return Shell(me: p);
-        if (p.status == 'rejected') {
-          return const _Message(
-            icon: Icons.block,
-            title: 'Üyelik onaylanmadı',
-            text: 'Kaydınız yönetici tarafından onaylanmadı. Bir hata olduğunu düşünüyorsanız yöneticiyle iletişime geçin.',
-          );
-        }
-        return _Message(
-          icon: Icons.hourglass_top,
-          title: 'Onay bekleniyor',
-          text: 'Merhaba ${p.fullName}. Kaydınız alındı.\n\nYönetici onayladığı anda bu ekran kendiliğinden açılacak; '
-              'uygulamayı kapatıp açmanıza gerek yok.',
-        );
-      },
+  Widget _screen(AsyncSnapshot<Profile?> snap) {
+    if (_uid == null) return const LoginScreen(key: ValueKey('giris'));
+    // Hesap değiştiyse önceki kişinin profili bir an bile görünmesin.
+    final p = snap.data?.id == _uid ? snap.data : null;
+    if (snap.hasError && p == null && snap.connectionState != ConnectionState.waiting) {
+      return StatusScreen(
+        key: const ValueKey('hata'),
+        icon: Icons.wifi_off_rounded,
+        title: 'Bağlantı kurulamadı',
+        text: trError(snap.error!),
+        action: KButton(
+            label: 'Tekrar dene',
+            icon: Icons.refresh_rounded,
+            onTap: () => setState(() => _profile = Repo.instance.myProfile())),
+      );
+    }
+    if (p == null) return const _Loading(key: ValueKey('bekle'));
+    if (p.approved) return Shell(key: ValueKey('ana-${p.id}'), me: p);
+    if (p.status == 'rejected') {
+      return const StatusScreen(
+        key: ValueKey('red'),
+        icon: Icons.block_rounded,
+        title: 'Üyelik onaylanmadı',
+        text: 'Yönetici kaydınızı onaylamadı. Bir yanlışlık olduğunu düşünüyorsanız yöneticinizle görüşün.',
+      );
+    }
+    return StatusScreen(
+      key: const ValueKey('onay'),
+      icon: Icons.hourglass_top_rounded,
+      title: 'Onay bekleniyor',
+      text: 'Merhaba ${p.fullName}, kaydınız alındı. Yönetici onayladığı anda bu ekran kendiliğinden açılır; '
+          'uygulamayı kapatıp açmanıza gerek yok.',
     );
   }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<Profile?>(
+        stream: _profile,
+        builder: (context, snap) => ScreenSwap(child: _screen(snap)),
+      );
 }
 
-class _Message extends StatelessWidget {
-  const _Message({required this.icon, required this.title, required this.text});
+/// Yeni ekran eskisinin üstünde belirir; eski ekran solmadığı için sahne kesilmez.
+class ScreenSwap extends StatelessWidget {
+  const ScreenSwap({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+        duration: calmMotion ? Duration.zero : const Duration(milliseconds: 420),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: const Threshold(0),
+        child: child,
+      );
+}
+
+/// Oturum var, profil okunuyor.
+class _Loading extends StatelessWidget {
+  const _Loading({super.key});
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+        body: CustomScrollView(physics: NeverScrollableScrollPhysics(), slivers: [
+          SceneHeader(top: SizedBox.shrink(), bar: SizedBox.shrink()),
+          SliverToBoxAdapter(
+              child: HeaderWidth(child: Padding(padding: EdgeInsets.only(top: 16), child: SkeletonRows(count: 4)))),
+        ]),
+      );
+}
+
+/// Onay bekleme, ret ve bağlantı hatası ekranı.
+class StatusScreen extends StatefulWidget {
+  const StatusScreen({super.key, required this.icon, required this.title, required this.text, this.action});
   final IconData icon;
   final String title;
   final String text;
+  final Widget? action;
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Padding(
-              padding: const EdgeInsets.all(28),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(AppConfig.appName,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700, color: cs.primary)),
-                const SizedBox(height: 28),
-                Icon(icon, size: 56, color: cs.primary),
-                const SizedBox(height: 16),
-                Text(title, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 12),
-                Text(text, textAlign: TextAlign.center),
-                const SizedBox(height: 28),
-                OutlinedButton.icon(
-                  onPressed: () => Repo.instance.signOut(),
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Çıkış yap'),
-                ),
+  State<StatusScreen> createState() => _StatusScreenState();
+}
+
+class _StatusScreenState extends State<StatusScreen> {
+  bool _settled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_settled) return;
+    _settled = true;
+    settleScene(context, SceneView.login(MediaQuery.sizeOf(context), sceneHour(currentShiftDate())), bar: false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: CustomScrollView(slivers: [
+          const SceneHeader(top: SizedBox.shrink()),
+          SliverToBoxAdapter(
+            child: EmptyState(
+              icon: widget.icon,
+              title: widget.title,
+              text: widget.text,
+              action: Column(spacing: 6, children: [
+                ?widget.action,
+                KButton(
+                    label: 'Çıkış yap',
+                    icon: Icons.logout_rounded,
+                    tone: KTone.tonal,
+                    onTap: () => Repo.instance.signOut()),
               ]),
             ),
           ),
-        ),
-      ),
-    );
-  }
+        ]),
+      );
 }

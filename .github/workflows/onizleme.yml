@@ -1,10 +1,10 @@
 name: Tasarım önizleme
 
 # Yayın yapmaz: kodu denetler, testleri ve web derlemesini çalıştırır,
-# uydurma verilerle ekran görüntülerini "onizleme" dalına koyar.
+# uydurma verilerle ekran görüntülerini "onizleme-v3" dalına koyar.
 on:
   push:
-    branches: [tasarim-revizyon]
+    branches: [tasarim-v3]
 
 permissions:
   contents: write
@@ -27,6 +27,7 @@ jobs:
         run: |
           mkdir -p ekran
           set -o pipefail
+          flutter --version > ekran/surum.txt
           flutter analyze --no-fatal-infos 2>&1 | tee ekran/analiz.txt
           flutter test --timeout 60s 2>&1 | tee ekran/test.txt
       - name: Ekran görüntüleri
@@ -42,9 +43,9 @@ jobs:
         if: always()
         run: |
           cd ekran
-          git init -q -b onizleme
+          git init -q -b onizleme-v3
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add -A
           git commit -qm "Önizleme ${{ github.sha }}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" onizleme
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" onizleme-v3

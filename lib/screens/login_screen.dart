@@ -4,6 +4,11 @@ import '../config.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import '../theme.dart';
+import '../util.dart';
+import '../widgets/buttons.dart';
+import '../widgets/common.dart';
+import '../widgets/motion.dart';
+import '../widgets/scene.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -11,12 +16,16 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
   bool _register = false;
-  bool _busy = false;
   bool _hide = true;
+  KState _state = KState.idle;
   String? _error;
   String? _info;
+  bool _settled = false;
+
+  /// Ambulans açılıştan sonra bir kez geçer.
+  late final _ride = AnimationController(vsync: this, duration: const Duration(milliseconds: 5200));
 
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
@@ -28,148 +37,170 @@ class _LoginScreenState extends State<LoginScreen> {
   String _title = 'Asistan Dr.';
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_settled) return;
+    _settled = true;
+    settleScene(context, SceneView.login(MediaQuery.sizeOf(context), sceneHour(currentShiftDate())));
+    final lights = SceneScope.of(context).lights;
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (!mounted) return;
+      lights.showSample();
+      if (!calmMotion) _ride.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ride.dispose();
+    for (final c in [_email, _pass, _pass2, _name, _dept, _phone]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _form,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-                  Center(
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: brandSeed,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Icon(Icons.add, size: 52, color: Colors.white),
+      body: CustomScrollView(slivers: [
+        SceneHeader(
+          ride: _ride,
+          top: const Padding(
+            padding: EdgeInsets.fromLTRB(4, 16, 4, 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+              HeadTitle(size: 36, child: Text(AppConfig.appName)),
+              HeadNote(AppConfig.slogan),
+            ]),
+          ),
+          bar: HeaderWidth(
+            max: 460,
+            child: SegmentGroup<bool>(
+              onDark: true,
+              height: 52,
+              items: const [(false, 'Giriş yap'), (true, 'Kayıt ol')],
+              value: _register,
+              onChanged: (v) => setState(() {
+                _register = v;
+                _error = null;
+                _info = null;
+              }),
+            ),
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: HeaderWidth(
+            max: 460,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(4, 14, 4, MediaQuery.paddingOf(context).bottom + 28),
+              child: AutofillGroup(
+                child: Form(
+                  key: _form,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+                    AnimatedSize(
+                      duration: calmMotion ? Duration.zero : const Duration(milliseconds: 380),
+                      curve: Curves.easeInOutCubicEmphasized,
+                      alignment: Alignment.topCenter,
+                      child: !_register
+                          ? const SizedBox(width: double.infinity)
+                          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: [
+                              TextFormField(
+                                controller: _name,
+                                decoration: const InputDecoration(labelText: 'Ad soyad'),
+                                textCapitalization: TextCapitalization.words,
+                                textInputAction: TextInputAction.next,
+                                autofillHints: const [AutofillHints.name],
+                                validator: (v) =>
+                                    (v == null || v.trim().length < 5) ? 'Adınızı ve soyadınızı yazın' : null,
+                              ),
+                              DropdownButtonFormField<String>(
+                                initialValue: _title,
+                                borderRadius: BorderRadius.circular(18),
+                                items: memberTitles.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+                                onChanged: (v) => setState(() => _title = v!),
+                                decoration: const InputDecoration(labelText: 'Unvan'),
+                              ),
+                              TextFormField(
+                                controller: _dept,
+                                decoration:
+                                    const InputDecoration(labelText: 'Bölümünüz', hintText: 'Örn. Acil Tıp'),
+                                textInputAction: TextInputAction.next,
+                                validator: (v) => (v == null || v.trim().length < 3) ? 'Bölümünüzü yazın' : null,
+                              ),
+                              TextFormField(
+                                controller: _phone,
+                                decoration: const InputDecoration(labelText: 'Telefon (yalnızca yönetici görür)'),
+                                keyboardType: TextInputType.phone,
+                                textInputAction: TextInputAction.next,
+                                autofillHints: const [AutofillHints.telephoneNumber],
+                                validator: (v) => (v == null || v.replaceAll(RegExp(r'\D'), '').length < 10)
+                                    ? 'Telefon numaranızı yazın'
+                                    : null,
+                              ),
+                            ]),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(AppConfig.appName,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-                  Text(AppConfig.slogan,
-                      textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
-                  const SizedBox(height: 24),
-                  SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('Giriş yap'), icon: Icon(Icons.login)),
-                      ButtonSegment(value: true, label: Text('Kayıt ol'), icon: Icon(Icons.person_add)),
-                    ],
-                    selected: {_register},
-                    onSelectionChanged: (v) => setState(() {
-                      _register = v.first;
-                      _error = null;
-                      _info = null;
-                    }),
-                  ),
-                  const SizedBox(height: 16),
-                  if (_register) ...[
                     TextFormField(
-                      controller: _name,
-                      decoration: const InputDecoration(labelText: 'Ad Soyad', prefixIcon: Icon(Icons.badge_outlined)),
-                      textCapitalization: TextCapitalization.words,
-                      validator: (v) => (v == null || v.trim().length < 5) ? 'Adınızı ve soyadınızı girin' : null,
-                    ),
-                    DropdownButtonFormField<String>(
-                      initialValue: _title,
-                      items: memberTitles.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
-                      onChanged: (v) => setState(() => _title = v!),
-                      decoration: const InputDecoration(labelText: 'Unvan', prefixIcon: Icon(Icons.school_outlined)),
+                      controller: _email,
+                      decoration: const InputDecoration(labelText: 'E-posta'),
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.email],
+                      validator: (v) =>
+                          (v == null || !v.contains('@') || !v.contains('.')) ? 'Geçerli bir e-posta yazın' : null,
                     ),
                     TextFormField(
-                      controller: _dept,
-                      decoration: const InputDecoration(
-                          labelText: 'Bölümünüz', hintText: 'Örn. Acil Tıp', prefixIcon: Icon(Icons.local_hospital_outlined)),
-                      validator: (v) => (v == null || v.trim().length < 3) ? 'Bölümünüzü yazın' : null,
-                    ),
-                    TextFormField(
-                      controller: _phone,
-                      decoration: const InputDecoration(
-                          labelText: 'Telefon (yönetici görür)', prefixIcon: Icon(Icons.phone_outlined)),
-                      keyboardType: TextInputType.phone,
-                      validator: (v) => (v == null || v.replaceAll(RegExp(r'\D'), '').length < 10)
-                          ? 'Telefon numaranızı girin'
-                          : null,
-                    ),
-                  ],
-                  TextFormField(
-                    controller: _email,
-                    decoration: const InputDecoration(labelText: 'E-posta', prefixIcon: Icon(Icons.alternate_email)),
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    validator: (v) => (v == null || !v.contains('@') || !v.contains('.')) ? 'Geçerli bir e-posta girin' : null,
-                  ),
-                  TextFormField(
-                    controller: _pass,
-                    obscureText: _hide,
-                    decoration: InputDecoration(
-                      labelText: 'Şifre',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        tooltip: _hide ? 'Şifreyi göster' : 'Şifreyi gizle',
-                        icon: Icon(_hide ? Icons.visibility : Icons.visibility_off),
-                        onPressed: () => setState(() => _hide = !_hide),
-                      ),
-                    ),
-                    autofillHints: const [AutofillHints.password],
-                    validator: (v) => (v == null || v.length < 6) ? 'En az 6 karakter' : null,
-                    onFieldSubmitted: (_) => _register ? null : _submit(),
-                  ),
-                  if (_register)
-                    TextFormField(
-                      controller: _pass2,
+                      controller: _pass,
                       obscureText: _hide,
-                      decoration: const InputDecoration(labelText: 'Şifre (tekrar)', prefixIcon: Icon(Icons.lock_outline)),
-                      validator: (v) => v != _pass.text ? 'Şifreler aynı değil' : null,
-                    ),
-                  const SizedBox(height: 20),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(_error!, style: TextStyle(color: cs.error), textAlign: TextAlign.center),
-                    ),
-                  if (_info != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(_info!, style: TextStyle(color: cs.primary), textAlign: TextAlign.center),
-                    ),
-                  FilledButton(
-                    onPressed: _busy ? null : _submit,
-                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                    child: _busy
-                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                        : Text(_register ? 'Kayıt ol' : 'Giriş yap'),
-                  ),
-                  if (_register)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(
-                        'Kaydınız yönetici onayından sonra aktif olur.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                      decoration: InputDecoration(
+                        labelText: 'Şifre',
+                        suffixIcon: IconButton(
+                          tooltip: _hide ? 'Şifreyi göster' : 'Şifreyi gizle',
+                          icon: Icon(_hide ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+                          onPressed: () => setState(() => _hide = !_hide),
+                        ),
                       ),
+                      autofillHints: const [AutofillHints.password],
+                      validator: (v) => (v == null || v.length < 6) ? 'En az 6 karakter olmalı' : null,
+                      onFieldSubmitted: (_) => _register ? null : _submit(),
                     ),
-                ]),
+                    if (_register)
+                      TextFormField(
+                        controller: _pass2,
+                        obscureText: _hide,
+                        decoration: const InputDecoration(labelText: 'Şifre, bir kez daha'),
+                        validator: (v) => v != _pass.text ? 'Şifreler aynı değil' : null,
+                      ),
+                    if (_error != null)
+                      Text(_error!, style: TextStyle(color: cs.error, fontWeight: FontWeight.w700)),
+                    if (_info != null)
+                      Text(_info!, style: TextStyle(color: cs.good, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 4),
+                    KButton(
+                      label: _register ? 'Kayıt ol' : 'Giriş yap',
+                      height: 58,
+                      fontSize: 17,
+                      state: _state,
+                      onTap: _state == KState.idle ? _submit : null,
+                    ),
+                    if (_register)
+                      Text('Kaydınız yönetici onayından sonra açılır.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant)),
+                  ]),
+                ),
               ),
             ),
           ),
         ),
-      ),
+      ]),
     );
   }
 
   Future<void> _submit() async {
-    if (!_form.currentState!.validate()) return;
+    if (_state != KState.idle || !_form.currentState!.validate()) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      _busy = true;
+      _state = KState.busy;
       _error = null;
       _info = null;
     });
@@ -186,16 +217,17 @@ class _LoginScreenState extends State<LoginScreen> {
         if (needsConfirm && mounted) {
           setState(() {
             _register = false;
-            _info = 'Kayıt alındı. E-postanıza gelen bağlantıya tıklayıp sonra giriş yapın.';
+            _info = 'Kaydınız alındı. E-postanıza gelen bağlantıya dokunun, sonra giriş yapın.';
           });
         }
       } else {
         await Repo.instance.signIn(_email.text, _pass.text);
+        if (mounted) setState(() => _state = KState.done);
+        return;
       }
     } catch (e) {
       if (mounted) setState(() => _error = trError(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
     }
+    if (mounted) setState(() => _state = KState.idle);
   }
 }

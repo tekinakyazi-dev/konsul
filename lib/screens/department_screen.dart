@@ -1,31 +1,65 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../data/models.dart';
 import '../data/repo.dart';
+import '../theme.dart';
 import '../util.dart';
+import '../widgets/buttons.dart';
 import '../widgets/common.dart';
 import '../widgets/consultant_form.dart';
-import '../widgets/date_bar.dart';
+import '../widgets/motion.dart';
+import '../widgets/scene.dart';
 
-/// Bir bölümün nöbetçilerini ekleme / düzenleme / silme ekranı.
+/// Bir bölümün nöbetçilerini ekleme / düzenleme / silme sayfası.
+/// Başlıkta bölümün kendi penceresi durur: konsültan girilince yanar.
 class DepartmentScreen extends StatefulWidget {
   const DepartmentScreen({super.key, required this.dep, required this.initialDate, this.parentName});
   final Department dep;
   final DateTime initialDate;
   final String? parentName;
 
+  /// Dokunulan satırdan büyüyerek açılır, kamera bölümün penceresine yaklaşır.
+  static Future<void> open(BuildContext tile, {required Department dep, required DateTime date, String? parentName}) async {
+    final scene = SceneScope.of(tile);
+    scene.camera.go(SceneView.window(MediaQuery.sizeOf(tile), sceneHour(date), scene.lights, dep.id));
+    await Navigator.push(
+      tile,
+      ExpandRoute<void>(
+        from: ExpandRoute.rectOf(tile),
+        color: Theme.of(tile).colorScheme.card,
+        builder: (_) => DepartmentScreen(dep: dep, initialDate: date, parentName: parentName),
+      ),
+    );
+    scene.camera.goHome();
+  }
+
   @override
   State<DepartmentScreen> createState() => _DepartmentScreenState();
 }
 
-class _DepartmentScreenState extends State<DepartmentScreen> {
+class _DepartmentScreenState extends State<DepartmentScreen> with SingleTickerProviderStateMixin, EnterMotion {
   late DateTime _date = widget.initialDate;
   final _stale = ValueNotifier<DateTime?>(null);
   late Stream<List<Consultant>> _stream = _open(_date);
+  bool _aimed = false;
 
   Stream<List<Consultant>> _open(DateTime day) => Repo.instance.consultantsForDate(day, onStale: (at) {
         if (mounted && sameDay(day, _date)) _stale.value = at;
       });
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_aimed) return;
+    _aimed = true;
+    final cam = SceneScope.of(context).camera;
+    if (!cam.moving) cam.prime(_view());
+  }
+
+  SceneView _view() =>
+      SceneView.window(MediaQuery.sizeOf(context), sceneHour(_date), SceneScope.of(context).lights, widget.dep.id);
 
   @override
   void dispose() {
@@ -33,160 +67,271 @@ class _DepartmentScreenState extends State<DepartmentScreen> {
     super.dispose();
   }
 
-  void _setDate(DateTime d) => setState(() {
-        _date = d;
-        _stale.value = null;
-        _stream = _open(d);
-      });
-
-  void _add() => showConsultantForm(context, departmentId: widget.dep.id, date: _date);
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(widget.dep.name),
-          Text(widget.parentName != null ? '${widget.parentName} yan dalı' : '${widget.dep.category} · konsültan girişi',
-              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant, fontWeight: FontWeight.w500)),
-        ]),
-      ),
-      bottomNavigationBar: StaleBanner(stale: _stale),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _add,
-        icon: const Icon(Icons.person_add_alt_1_rounded),
-        label: const Text('Konsültan ekle'),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 860),
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: DateBar(date: _date, onChanged: _setDate),
-            ),
-            Expanded(
-              child: StreamBuilder<List<Consultant>>(
-                key: ValueKey(_date),
-                stream: _stream,
-                builder: (context, snap) {
-                  if (snap.hasError) return ErrorView(error: snap.error!);
-                  if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-                  final list = snap.data!.where((c) => c.departmentId == widget.dep.id).toList()
-                    ..sort((a, b) => shiftTypes.indexOf(a.shiftType).compareTo(shiftTypes.indexOf(b.shiftType)));
-                  if (list.isEmpty) {
-                    return EmptyState(
-                      icon: Icons.person_search_rounded,
-                      title: 'Bu gün için konsültan girilmemiş',
-                      text: 'Nöbetçiyi biliyorsanız ekleyin; herkesin ekranına anında düşer.',
-                      action: Wrap(spacing: 10, runSpacing: 10, alignment: WrapAlignment.center, children: [
-                        FilledButton.icon(
-                          onPressed: _add,
-                          icon: const Icon(Icons.add_rounded),
-                          label: const Text('Konsültan ekle'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: _copyPrev,
-                          icon: const Icon(Icons.copy_all_rounded),
-                          label: const Text('Dünküyle aynı'),
-                        ),
-                      ]),
-                    );
-                  }
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
-                    children: [
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
-                          child: Column(children: [
-                            for (var i = 0; i < list.length; i++) ...[
-                              if (i > 0) const Divider(),
-                              ConsultantRow(
-                                c: list[i],
-                                showMeta: true,
-                                trailing: _menu(context, list[i]),
-                              ),
-                            ],
-                          ]),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      OutlinedButton.icon(
-                        onPressed: _add,
-                        icon: const Icon(Icons.person_add_alt_1_rounded),
-                        label: Text('Bir konsültan daha ekle (şu an ${list.length})'),
-                      ),
-                      const SizedBox(height: 4),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: _copyPrev,
-                          icon: const Icon(Icons.copy_all_rounded),
-                          label: const Text('Dünkü listeyi de ekle'),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ]),
-        ),
-      ),
-    );
+  void _setDate(DateTime d) {
+    playEnter(d.isAfter(_date) ? 1 : -1);
+    setState(() {
+      _date = d;
+      _stale.value = null;
+      _stream = _open(d);
+    });
+    SceneScope.of(context).camera.go(_view());
   }
 
-  Widget _menu(BuildContext context, Consultant c) => PopupMenuButton<String>(
-        icon: const Icon(Icons.more_vert_rounded),
-        onSelected: (v) async {
-          if (v == 'edit') {
-            showConsultantForm(context, departmentId: c.departmentId, date: c.shiftDate, existing: c);
-          } else if (v == 'del') {
-            final ok = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                icon: const Icon(Icons.delete_outline_rounded),
-                title: const Text('Silinsin mi?'),
-                content: Text('${c.title} ${c.name} bu nöbet listesinden kaldırılacak.'),
-                actions: [
-                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-                  FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: Theme.of(ctx).colorScheme.error),
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('Sil'),
-                  ),
-                ],
-              ),
-            );
-            if (ok == true) {
-              try {
-                await Repo.instance.deleteConsultant(c.id!);
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trError(e))));
-                }
-              }
-            }
-          }
-        },
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'edit', child: ListTile(leading: Icon(Icons.edit_rounded), title: Text('Düzenle'))),
-          PopupMenuItem(
-              value: 'del', child: ListTile(leading: Icon(Icons.delete_outline_rounded), title: Text('Sil'))),
-        ],
-      );
+  void _add() => showConsultantForm(context, dep: widget.dep, date: _date);
+
+  void _edit(Consultant c) => showConsultantForm(context, dep: widget.dep, date: c.shiftDate, existing: c);
+
+  Future<void> _delete(Consultant c) async {
+    HapticFeedback.mediumImpact();
+    try {
+      await Repo.instance.deleteConsultant(c.id!);
+      if (!mounted) return;
+      toast(context, '${c.name} silindi', action: 'Geri al', onAction: () async {
+        try {
+          await Repo.instance.saveConsultant(Consultant(
+            departmentId: c.departmentId,
+            name: c.name,
+            title: c.title,
+            phone: c.phone,
+            extension: c.extension,
+            shiftDate: c.shiftDate,
+            shiftType: c.shiftType,
+            note: c.note,
+          ));
+        } catch (e) {
+          if (mounted) toast(context, trError(e));
+        }
+      });
+    } catch (e) {
+      if (mounted) toast(context, trError(e));
+    }
+  }
 
   Future<void> _copyPrev() async {
     try {
       final n = await Repo.instance.copyFromPreviousDay(widget.dep.id, _date);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(n == 0 ? 'Önceki gün için bu bölümde kayıt yok.' : '$n kayıt dünkü listeden eklendi.'),
-      ));
+      toast(context, n == 0 ? 'Önceki gün bu bölüme kimse girilmemiş.' : '$n konsültan dünkü listeden eklendi.');
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(trError(e))));
+      if (mounted) toast(context, trError(e));
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final scene = SceneScope.of(context);
+    return Scaffold(
+      body: StreamBuilder<List<Consultant>>(
+        key: ValueKey(_date),
+        stream: _stream,
+        builder: (context, snap) {
+          final all = snap.data;
+          final list = (all ?? const <Consultant>[]).where((c) => c.departmentId == widget.dep.id).toList()
+            ..sort((a, b) => shiftTypes.indexOf(a.shiftType).compareTo(shiftTypes.indexOf(b.shiftType)));
+          if (all != null && (ModalRoute.isCurrentOf(context) ?? true)) {
+            final lit = {for (final c in all) c.departmentId};
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) scene.lights.relight(lit);
+            });
+          }
+          return Column(children: [
+            Expanded(
+              child: CustomScrollView(slivers: [
+                SceneHeader(
+                  focusId: widget.dep.id,
+                  top: _Head(name: widget.dep.name, parent: widget.parentName),
+                  bar: DayStepper(date: _date, onChanged: _setDate),
+                ),
+                if (snap.hasError && all == null)
+                  SliverToBoxAdapter(child: ErrorView(error: snap.error!))
+                else if (all == null)
+                  const SliverToBoxAdapter(
+                      child: HeaderWidth(child: Padding(padding: EdgeInsets.only(top: 14), child: SkeletonRows(count: 2))))
+                else if (list.isEmpty)
+                  SliverToBoxAdapter(
+                    child: entering(EmptyState(
+                      title: 'Bu nöbete kimse girilmemiş',
+                      text: 'Nöbetçiyi biliyorsanız ekleyin, herkesin ekranında hemen görünür.',
+                      action: SizedBox(
+                        width: 240,
+                        child: KButton(
+                            label: 'Dünkü listeyi ekle',
+                            icon: Icons.copy_all_rounded,
+                            tone: KTone.tonal,
+                            height: 50,
+                            onTap: _copyPrev),
+                      ),
+                    )),
+                  )
+                else
+                  SliverToBoxAdapter(
+                    child: entering(HeaderWidth(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 14, 0, 24),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          for (final (i, c) in list.indexed)
+                            ConsultantRow(
+                              key: ValueKey(c.id),
+                              c: c,
+                              first: i == 0,
+                              last: i == list.length - 1,
+                              showMeta: true,
+                              onTap: () => _edit(c),
+                              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                                IconTile(
+                                    icon: Icons.edit_rounded,
+                                    label: '${c.name} düzenle',
+                                    ink: cs.primary,
+                                    iconSize: 22,
+                                    onTap: () => _edit(c)),
+                                IconTile(
+                                    icon: Icons.delete_rounded,
+                                    label: '${c.name} sil',
+                                    ink: cs.error,
+                                    iconSize: 22,
+                                    onTap: () => _delete(c)),
+                              ]),
+                            ),
+                          const SizedBox(height: 10),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: _copyPrev,
+                              icon: const Icon(Icons.copy_all_rounded),
+                              label: const Text('Dünkü listeyi de ekle'),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    )),
+                  ),
+              ]),
+            ),
+            StaleBanner(stale: _stale),
+            SafeArea(
+              top: false,
+              child: HeaderWidth(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12, top: 4),
+                  child: KButton(
+                    label: list.isEmpty ? 'Konsültan ekle' : 'Bir konsültan daha ekle',
+                    icon: Icons.person_add_alt_1_rounded,
+                    height: 58,
+                    onTap: _add,
+                  ),
+                ),
+              ),
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+class _Head extends StatelessWidget {
+  const _Head({required this.name, required this.parent});
+  final String name;
+  final String? parent;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, c) => Padding(
+          padding: EdgeInsets.fromLTRB(0, 8, c.maxWidth * 0.3, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            IconTile(
+              icon: Icons.arrow_back_rounded,
+              label: 'Geri',
+              color: Colors.white.withValues(alpha: 0.16),
+              ink: Colors.white,
+              onTap: () => Navigator.maybePop(context),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: c.maxWidth * 0.68,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                    Text(name,
+                        style: const TextStyle(
+                            fontFamily: wide,
+                            fontSize: 24,
+                            height: 1.2,
+                            letterSpacing: -0.3,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white)),
+                    HeadNote(parent == null ? 'Konsültan girişi' : '$parent yan dalı'),
+                  ]),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      );
+}
+
+/// Yer çizgisindeki gün seçici.
+class DayStepper extends StatelessWidget {
+  const DayStepper({super.key, required this.date, required this.onChanged});
+  final DateTime date;
+  final ValueChanged<DateTime> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = currentShiftDate();
+    final diff = DateTime.utc(date.year, date.month, date.day)
+        .difference(DateTime.utc(today.year, today.month, today.day))
+        .inDays;
+    final day = DateFormat(diff.abs() > 1 ? 'd MMMM EEEE' : 'd MMMM', 'tr_TR').format(date);
+    final label = switch (diff) { 0 => 'Bugün, $day', 1 => 'Yarın, $day', -1 => 'Dün, $day', _ => day };
+    final glass = Colors.white.withValues(alpha: 0.14);
+    void go(int d) {
+      HapticFeedback.selectionClick();
+      onChanged(DateTime(date.year, date.month, date.day + d));
+    }
+
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.4,
+      child: Row(spacing: 4, children: [
+        IconTile(
+            icon: Icons.chevron_left_rounded,
+            label: 'Önceki gün',
+            size: 52,
+            color: glass,
+            ink: Colors.white,
+            onTap: () => go(-1)),
+        Expanded(
+          child: Pressable(
+            color: glass,
+            ink: Colors.white,
+            onTap: () async {
+              final d = await showDatePicker(
+                  context: context,
+                  initialDate: date,
+                  firstDate: DateTime(2024),
+                  lastDate: today.add(const Duration(days: 365)));
+              if (d != null) onChanged(d);
+            },
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label,
+                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ),
+        ),
+        IconTile(
+            icon: Icons.chevron_right_rounded,
+            label: 'Sonraki gün',
+            size: 52,
+            color: glass,
+            ink: Colors.white,
+            onTap: () => go(1)),
+      ]),
+    );
   }
 }

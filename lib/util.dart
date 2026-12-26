@@ -1,10 +1,33 @@
 import 'config.dart';
 
+/// Ekran görüntüsü testleri saati sabitleyebilsin diye değiştirilebilir.
+DateTime Function() clock = DateTime.now;
+
 /// Nöbet günü: saat [AppConfig.shiftChangeHour]'dan önce dünün nöbeti geçerlidir.
 DateTime currentShiftDate() {
-  final now = DateTime.now();
+  final now = clock();
   final d = DateTime(now.year, now.month, now.day);
   return now.hour < AppConfig.shiftChangeHour ? d.subtract(const Duration(days: 1)) : d;
+}
+
+/// Sahnenin saati. Geçmiş nöbet şafakta biter, gelecek nöbet sabah başlar;
+/// günler arasında kesintisiz arttığı için gün değişince gökyüzü döner.
+double sceneHour(DateTime shiftDate) {
+  final base = DateTime.utc(shiftDate.year, shiftDate.month, shiftDate.day).millisecondsSinceEpoch / 3600000;
+  final cur = currentShiftDate();
+  if (!sameDay(shiftDate, cur)) return shiftDate.isBefore(cur) ? base + 31.6 : base + 8.6;
+  final now = clock();
+  final h = now.hour + now.minute / 60;
+  return base + (h < AppConfig.shiftChangeHour ? h + 24 : h);
+}
+
+/// Nöbet devrine kalan süre, cümle olarak.
+String handoverText() {
+  final now = clock();
+  final add = now.hour >= AppConfig.shiftChangeHour ? 1 : 0;
+  final m = DateTime(now.year, now.month, now.day + add, AppConfig.shiftChangeHour).difference(now).inMinutes;
+  final parts = [if (m >= 60) '${m ~/ 60} saat', if (m % 60 > 0) '${m % 60} dakika'];
+  return parts.isEmpty ? 'Nöbet devri şimdi' : 'Nöbet devrine ${parts.join(' ')} var';
 }
 
 bool sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;

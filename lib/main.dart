@@ -1,26 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
 import 'data/favorites.dart';
-import 'services/reminders.dart';
 import 'screens/auth_gate.dart';
+import 'services/reminders.dart';
 import 'theme.dart';
+import 'widgets/scene.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('tr_TR');
-  await loadThemeMode();
-  await loadFavorites();
-  await Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseKey);
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  await Future.wait([
+    initializeDateFormatting('tr_TR'),
+    loadThemeMode(),
+    loadFavorites(),
+    Supabase.initialize(url: AppConfig.supabaseUrl, publishableKey: AppConfig.supabaseKey),
+  ]);
   runApp(const KonsulApp());
   Reminders.instance.init();
 }
 
 class KonsulApp extends StatelessWidget {
-  const KonsulApp({super.key});
+  const KonsulApp({super.key, this.home = const AuthGate(), this.opening = true});
+  final Widget home;
+  final bool opening;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +46,8 @@ class KonsulApp extends StatelessWidget {
         theme: buildTheme(Brightness.light),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: mode,
-        home: const AuthGate(),
+        builder: (_, child) => SceneHost(opening: opening, child: child!),
+        home: home,
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../util.dart';
 import 'models.dart';
 
 /// Tüm veri işlemleri. Supabase Realtime sayesinde biri bir kayıt
@@ -106,6 +107,21 @@ class Repo {
         .gte('shift_date', ymd(from))
         .lte('shift_date', ymd(to));
     return rows.map(Consultant.fromMap).toList();
+  }
+
+  /// Bölümün son nöbetçileri, yeniden eskiye ve kişi başına bir kez: formu tek dokunuşla doldurmak için.
+  Future<List<Consultant>> recentConsultants(String departmentId) async {
+    final rows = await _db
+        .from('consultants')
+        .select()
+        .eq('department_id', departmentId)
+        .order('shift_date', ascending: false)
+        .limit(60);
+    final seen = <String>{};
+    return [
+      for (final c in rows.map(Consultant.fromMap))
+        if (seen.add(norm(c.name.trim()))) c,
+    ];
   }
 
   // ---------------- Değişiklik geçmişi (yönetici) ----------------

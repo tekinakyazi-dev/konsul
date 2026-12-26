@@ -5,68 +5,118 @@ import '../data/models.dart';
 import '../data/repo.dart';
 import '../theme.dart';
 import '../util.dart';
+import '../widgets/buttons.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
+import '../widgets/motion.dart';
+import '../widgets/scene.dart';
 
-/// "Pano" sekmesi: doluluk, son 14 gün, katkı sıralaması, sürekli eksik bölümler, nöbet türleri.
+/// "Pano" sekmesi: önce bugünkü doluluk, sonra gidişat, en son ayrıntı.
 class StatsPage extends StatefulWidget {
-  const StatsPage({super.key});
+  const StatsPage({super.key, required this.scroll});
+  final ScrollController scroll;
   @override
   State<StatsPage> createState() => _StatsPageState();
 }
 
-class _StatsPageState extends State<StatsPage> {
+class _StatsPageState extends State<StatsPage> with SingleTickerProviderStateMixin, EnterMotion {
   late final Stream<List<Department>> _deps = Repo.instance.departments();
-  late Future<List<Consultant>> _range = _load();
+  Future<List<Consultant>>? _range;
+  List<Consultant>? _last;
+  DateTime? _at;
+  bool _visible = false;
 
-  Future<List<Consultant>> _load() {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final v = TabVisible.of(context);
+    if (v && !_visible) {
+      playEnter(TabVisible.directionOf(context));
+      // İlk açılışta ve bir dakikadan eskiyse yeniden okunur.
+      if (_at == null || DateTime.now().difference(_at!).inSeconds > 60) _range = _load();
+    }
+    _visible = v;
+  }
+
+  Future<List<Consultant>> _load() async {
     final today = currentShiftDate();
-    return Repo.instance.consultantsBetween(today.subtract(const Duration(days: 29)), today);
+    _at = DateTime.now();
+    final l = await Repo.instance.consultantsBetween(today.subtract(const Duration(days: 29)), today);
+    return _last = l;
   }
 
   Future<void> _refresh() async {
     final f = _load();
     setState(() => _range = f);
-    await f;
+    try {
+      await f;
+    } catch (_) {
+      // Hata sayfada gösterilir.
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: StreamBuilder<List<Department>>(
-        stream: _deps,
-        builder: (context, d) {
-          if (d.hasError) return ErrorView(error: d.error!);
-          return FutureBuilder<List<Consultant>>(
-            future: _range,
-            builder: (context, r) {
-              final ready = d.hasData && r.hasData;
-              return RefreshIndicator(
-                onRefresh: _refresh,
-                child: CustomScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: PageHeader(
-                        title: 'Pano',
-                        subtitle: 'Son 30 günün özeti · aşağı çekerek yenileyin',
-                        trailing: IconButton(
-                          tooltip: 'Yenile',
-                          onPressed: _refresh,
-                          icon: const Icon(Icons.refresh_rounded, color: Colors.white),
-                        ),
+    final edge = MediaQuery.paddingOf(context).top + SceneHeader.bandOf(bar: false);
+    return StreamBuilder<List<Department>>(
+      stream: _deps,
+      builder: (context, d) => FutureBuilder<List<Consultant>>(
+        future: _range,
+        builder: (context, r) {
+          final deps = d.data, cons = r.data ?? _last;
+          final ready = deps != null && cons != null;
+          final today = ymd(currentShiftDate());
+          final filled =
+              ready ? cons.where((c) => ymd(c.shiftDate) == today).map((c) => c.departmentId).toSet() : <String>{};
+          final total = deps?.length ?? 0;
+          final error = d.error ?? r.error;
+          return RefreshIndicator(
+            onRefresh: _refresh,
+            edgeOffset: edge,
+            child: CustomScrollView(
+              controller: widget.scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SceneHeader(
+                  top: Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 12, 0, 0),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+                          HeadTitle(
+                            size: 36,
+                            child: ready && total > 0
+                                ? CountText((filled.length * 100 / total).round(), format: (n) => '%$n dolu')
+                                : const Text('Pano'),
+                          ),
+                          HeadNote(ready
+                              ? 'Bugün $total bölümden ${filled.length} tanesi girildi'
+                              : error == null
+                                  ? 'Son 30 gün hesaplanıyor'
+                                  : 'Veri alınamadı'),
+                        ]),
                       ),
-                    ),
-                    if (r.hasError)
-                      SliverToBoxAdapter(child: ErrorView(error: r.error!))
-                    else if (!ready)
-                      const SliverToBoxAdapter(child: SizedBox(height: 600, child: SkeletonList(count: 3)))
-                    else
-                      SliverToBoxAdapter(child: _Body(deps: d.data!, cons: r.data!)),
-                  ],
+                      IconTile(
+                        icon: Icons.refresh_rounded,
+                        label: 'Yenile',
+                        color: Colors.white.withValues(alpha: 0.2),
+                        ink: Colors.white,
+                        onTap: _refresh,
+                      ),
+                    ]),
+                  ),
                 ),
-              );
-            },
+                if (ready)
+                  SliverToBoxAdapter(
+                      child: entering(HeaderWidth(child: _Body(deps: deps, cons: cons, filled: filled))))
+                else if (error != null)
+                  SliverToBoxAdapter(child: ErrorView(error: error))
+                else
+                  const SliverToBoxAdapter(
+                      child: HeaderWidth(child: Padding(padding: EdgeInsets.only(top: 16), child: SkeletonRows()))),
+                SliverToBoxAdapter(child: SizedBox(height: MediaQuery.paddingOf(context).bottom + 24)),
+              ],
+            ),
           );
         },
       ),
@@ -75,29 +125,24 @@ class _StatsPageState extends State<StatsPage> {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.deps, required this.cons});
+  const _Body({required this.deps, required this.cons, required this.filled});
   final List<Department> deps;
   final List<Consultant> cons;
+  final Set<String> filled;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
     final today = currentShiftDate();
-    final todayKey = ymd(today);
-
-    // Bugün
-    final todayDeps = cons.where((c) => ymd(c.shiftDate) == todayKey).map((c) => c.departmentId).toSet();
-    final ratio = deps.isEmpty ? 0.0 : todayDeps.length / deps.length;
 
     // Son 14 gün: girilen bölüm sayısı
-    final days = [for (var i = 13; i >= 0; i--) today.subtract(Duration(days: i))];
+    final days = [for (var i = 13; i >= 0; i--) DateTime(today.year, today.month, today.day - i)];
     final perDay = <String, Set<String>>{};
     for (final c in cons) {
       perDay.putIfAbsent(ymd(c.shiftDate), () => {}).add(c.departmentId);
     }
     final values = [for (final d in days) perDay[ymd(d)]?.length ?? 0];
-    final avg = values.isEmpty ? 0 : (values.reduce((a, b) => a + b) / values.length).round();
+    final avg = (values.reduce((a, b) => a + b) / values.length).round();
 
     // Katkı sıralaması (30 gün)
     final byPerson = <String, int>{};
@@ -108,7 +153,7 @@ class _Body extends StatelessWidget {
     final top = byPerson.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
 
     // Son 7 günde hiç girilmeyen bölümler
-    final last7 = {for (var i = 0; i < 7; i++) ymd(today.subtract(Duration(days: i)))};
+    final last7 = {for (final d in days.skip(7)) ymd(d)};
     final seen7 = cons.where((c) => last7.contains(ymd(c.shiftDate))).map((c) => c.departmentId).toSet();
     final never = deps.where((d) => !seen7.contains(d.id)).toList();
 
@@ -119,129 +164,107 @@ class _Body extends StatelessWidget {
     }
     final shiftMax = byShift.values.fold<int>(0, (a, b) => a > b ? a : b);
 
-    Widget panel(String title, String? sub, Widget child) => Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                if (sub != null) Text(sub, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+    Widget panel(String title, String? note, Widget child) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionLabel(title, top: 24),
+            Container(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              decoration: BoxDecoration(color: cs.card, borderRadius: BorderRadius.circular(22)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
+                if (note != null) Text(note, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14.5, height: 1.35)),
+                child,
               ]),
-              child,
-            ]),
-          ),
+            ),
+          ],
         );
 
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 860),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 14, children: [
-            // 1) Bugünkü doluluk
-            panel(
-              'Bugünkü doluluk',
-              DateFormat('d MMMM EEEE', 'tr_TR').format(today),
-              Column(spacing: 18, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.end, spacing: 10, children: [
-                  Text('${(ratio * 100).round()}%',
-                      style: t.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: cs.primary, height: 1)),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text('${todayDeps.length} / ${deps.length} bölüm girildi',
-                        style: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w700)),
-                  ),
-                ]),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-                  for (final cat in categories)
-                    Builder(builder: (_) {
-                      final all = deps.where((d) => d.category == cat).toList();
-                      final done = all.where((d) => todayDeps.contains(d.id)).length;
-                      return RingStat(
-                        value: all.isEmpty ? 0 : done / all.length,
-                        color: categoryColor(cs, cat),
-                        label: cat,
-                        caption: '$done / ${all.length}',
-                      );
-                    }),
-                ]),
-              ]),
-            ),
-
-            // 2) Son 14 gün
-            panel(
-              'Son 14 gün',
-              'Her gün kaç bölümün nöbetçisi girildi · ortalama $avg bölüm',
-              BarChart(
-                values: values,
-                labels: [for (final d in days) '${d.day}'],
-                highlight: values.length - 1,
-                color: cs.primary,
-                tooltip: (i) => '${DateFormat('d MMMM EEEE', 'tr_TR').format(days[i])}: ${values[i]} bölüm',
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: 2),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
+        decoration: BoxDecoration(color: cs.card, borderRadius: BorderRadius.circular(22)),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          for (final cat in categories)
+            Builder(builder: (_) {
+              final all = deps.where((d) => d.category == cat).toList();
+              final done = all.where((d) => filled.contains(d.id)).length;
+              return RingStat(
+                value: all.isEmpty ? 0 : done / all.length,
+                color: categoryColor(cs, cat),
+                label: cat,
+                caption: '$done / ${all.length} bölüm',
+              );
+            }),
+        ]),
+      ),
+      panel(
+        'Son 14 gün',
+        'Günde ortalama $avg bölümün nöbetçisi girildi.',
+        BarChart(
+          values: values,
+          labels: [for (final d in days) '${d.day}'],
+          highlight: values.length - 1,
+          color: cs.primary,
+          tooltip: (i) => '${DateFormat('d MMMM EEEE', 'tr_TR').format(days[i])}: ${values[i]} bölüm',
+        ),
+      ),
+      panel(
+        'En çok katkı yapanlar',
+        top.isEmpty ? 'Son 30 günde kayıt yok.' : 'Son 30 günde girdikleri kayıt sayısı.',
+        Column(children: [
+          for (final (i, e) in top.take(5).indexed)
+            MeterRow(
+              leading: SizedBox(
+                width: 22,
+                child: Text('${i + 1}', style: TextStyle(fontFamily: wide, fontWeight: FontWeight.w700, color: cs.primary)),
               ),
+              label: e.key,
+              value: e.value,
+              max: top.first.value,
+              color: cs.primary,
             ),
-
-            // 3) Katkı sıralaması
-            panel(
-              'En çok katkı yapanlar',
-              'Son 30 günde girilen kayıt sayısı',
-              top.isEmpty
-                  ? Text('Henüz kayıt yok.', style: TextStyle(color: cs.onSurfaceVariant))
-                  : Column(children: [
-                      for (var i = 0; i < top.length && i < 5; i++)
-                        MeterRow(
-                          leading: SizedBox(
-                            width: 24,
-                            child: Text('${i + 1}.',
-                                style: TextStyle(fontWeight: FontWeight.w700, color: cs.onSurfaceVariant)),
-                          ),
-                          label: top[i].key,
-                          value: top[i].value,
-                          max: top.first.value,
-                          color: cs.primary,
-                          valueLabel: '${top[i].value} kayıt',
-                        ),
-                    ]),
-            ),
-
-            // 4) Sürekli eksik bölümler
-            panel(
-              'Son 7 günde hiç girilmeyen bölümler',
-              never.isEmpty ? 'Her bölüm en az bir kez girildi.' : '${never.length} bölüm · ekibe hatırlatın',
-              never.isEmpty
-                  ? Row(spacing: 8, children: [
-                      const Icon(Icons.verified_rounded, color: callGreen),
-                      Text('Eksik bölüm yok', style: TextStyle(fontWeight: FontWeight.w700, color: cs.onSurface)),
-                    ])
-                  : Wrap(spacing: 8, runSpacing: 8, children: [
-                      for (final d in never.take(24))
-                        Chip(
-                          label: Text(d.name),
-                        ),
-                      if (never.length > 24) Chip(label: Text('+${never.length - 24} bölüm daha')),
-                    ]),
-            ),
-
-            // 5) Nöbet türleri
-            if (byShift.isNotEmpty)
-              panel(
-                'Nöbet türleri',
-                'Son 30 gündeki kayıtların dağılımı',
-                Column(children: [
-                  for (final s in shiftTypes.where(byShift.containsKey))
-                    MeterRow(
-                      leading: SizedBox(width: 108, child: Align(alignment: Alignment.centerLeft, child: ShiftPill(s))),
-                      label: '',
-                      value: byShift[s]!,
-                      max: shiftMax,
-                      color: cs.tertiary,
-                      valueLabel: '${byShift[s]} kayıt',
-                    ),
-                ]),
+        ]),
+      ),
+      panel(
+        'Bir haftadır girilmeyenler',
+        never.isEmpty
+            ? 'Her bölüm son 7 günde en az bir kez girildi.'
+            : '${never.length} bölüme son 7 günde hiç nöbetçi girilmedi.',
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final d in never.take(24)) _Tag(d.name),
+          if (never.length > 24) _Tag('ve ${never.length - 24} bölüm daha'),
+        ]),
+      ),
+      if (byShift.isNotEmpty)
+        panel(
+          'Nöbet türleri',
+          'Son 30 gündeki kayıtların dağılımı.',
+          Column(children: [
+            for (final s in shiftTypes.where(byShift.containsKey))
+              MeterRow(
+                leading: ShiftWindow(s, width: 32),
+                label: s,
+                value: byShift[s]!,
+                max: shiftMax,
+                color: cs.primary,
               ),
           ]),
         ),
-      ),
+    ]);
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.text);
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(color: cs.soft, borderRadius: BorderRadius.circular(12)),
+      child: Text(text, style: TextStyle(fontWeight: FontWeight.w600, color: cs.onSurface)),
     );
   }
 }
