@@ -109,7 +109,7 @@ class Repo {
           .select()
           .gte('shift_date', ymd(from))
           .lte('shift_date', ymd(to))
-          .order('id')
+          .order('id', ascending: true)
           .range(rows.length, rows.length + 999);
       rows.addAll(page);
       if (page.length < 1000) break;
@@ -178,7 +178,7 @@ class Repo {
         .eq('name', c.name.trim())
         .eq('shift_type', c.shiftType)
         .gte('shift_date', ymd(from))
-        .order('shift_date')
+        .order('shift_date', ascending: true) // kütüphanenin varsayılanı azalan sıradır
         .limit(800);
     return rows.map(Consultant.fromMap).toList();
   }
