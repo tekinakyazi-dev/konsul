@@ -82,25 +82,51 @@ class _DepartmentScreenState extends State<DepartmentScreen> with SingleTickerPr
 
   void _add() => showConsultantForm(context, dep: widget.dep, date: _date);
 
-  void _edit(Consultant c) => showConsultantForm(context, dep: widget.dep, date: c.shiftDate, existing: c);
+  /// Kayıtların sabitlendiği son gün; liste değişince yeniden okunur.
+  Map<String, DateTime> _until = const {};
+  String _sig = '';
+
+  Future<void> _loadPins(List<Consultant> list) async {
+    final sig = [for (final c in list) '${c.id}${c.name}${c.shiftType}${c.updatedAt}'].join('|');
+    if (sig == _sig) return;
+    _sig = sig;
+    try {
+      final all = await Future.wait(list.map(Repo.instance.seriesOf));
+      if (!mounted || sig != _sig) return;
+      setState(() => _until = {for (final s in all) if (s.length > 2) s.first.id!: s.last.shiftDate});
+    } catch (_) {
+      _sig = ''; // bağlantı gelince yeniden denenir
+    }
+  }
+
+  Future<void> _edit(Consultant c) async {
+    var series = [c];
+    try {
+      series = await Repo.instance.seriesOf(c);
+    } catch (_) {
+      // Seri okunamazsa yalnızca bu gün düzenlenir.
+    }
+    if (mounted) await showConsultantForm(context, dep: widget.dep, date: c.shiftDate, existing: c, series: series);
+    _sig = '';
+  }
 
   Future<void> _delete(Consultant c) async {
     HapticFeedback.mediumImpact();
     try {
-      await Repo.instance.deleteConsultant(c.id!);
+      var gone = await Repo.instance.seriesOf(c);
       if (!mounted) return;
-      toast(context, '${c.name} silindi', action: 'Geri al', onAction: () async {
+      if (gone.length > 1) {
+        final whole = await _askSeries(c, gone);
+        if (whole == null) return;
+        if (!whole) gone = [c];
+      }
+      await Repo.instance.deleteMany([for (final x in gone) x.id!]);
+      _sig = '';
+      if (!mounted) return;
+      final what = gone.length > 1 ? '${c.name}, ${gone.length} günden silindi' : '${c.name} silindi';
+      toast(context, what, action: 'Geri al', onAction: () async {
         try {
-          await Repo.instance.saveConsultant(Consultant(
-            departmentId: c.departmentId,
-            name: c.name,
-            title: c.title,
-            phone: c.phone,
-            extension: c.extension,
-            shiftDate: c.shiftDate,
-            shiftType: c.shiftType,
-            note: c.note,
-          ));
+          await Repo.instance.insertMany([for (final x in gone) x.on(x.shiftDate)]);
         } catch (e) {
           if (mounted) toast(context, trError(e));
         }
@@ -110,11 +136,35 @@ class _DepartmentScreenState extends State<DepartmentScreen> with SingleTickerPr
     }
   }
 
+  /// true: bu ve sonraki günler, false: yalnızca bu gün, null: vazgeçildi.
+  Future<bool?> _askSeries(Consultant c, List<Consultant> series) => showTray<bool>(
+        context,
+        (ctx) => SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Text('${c.name} sonraki günlere de girilmiş', style: Theme.of(ctx).textTheme.titleLarge),
+                Text('Son gün: ${DateFormat('d MMMM y EEEE', 'tr_TR').format(series.last.shiftDate)}',
+                    style: TextStyle(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
+                const SizedBox(height: 6),
+                KButton(label: 'Yalnızca bu günden sil', tone: KTone.tonal, onTap: () => Navigator.pop(ctx, false)),
+                KButton(
+                    label: 'Bu ve sonraki ${series.length - 1} günden sil',
+                    tone: KTone.danger,
+                    onTap: () => Navigator.pop(ctx, true)),
+                KButton(label: 'Vazgeç', tone: KTone.tonal, onTap: () => Navigator.pop(ctx)),
+              ]),
+        ),
+      );
+
   Future<void> _copyPrev() async {
     try {
       final n = await Repo.instance.copyFromPreviousDay(widget.dep.id, _date);
       if (!mounted) return;
-      toast(context, n == 0 ? 'Önceki gün bu bölüme kimse girilmemiş.' : '$n konsültan dünkü listeden eklendi.');
+      toast(context, n == 0 ? 'Dünkü listeden eklenecek kimse yok.' : '$n konsültan dünkü listeden eklendi.');
     } catch (e) {
       if (mounted) toast(context, trError(e));
     }
@@ -135,7 +185,9 @@ class _DepartmentScreenState extends State<DepartmentScreen> with SingleTickerPr
           if (all != null && (ModalRoute.isCurrentOf(context) ?? true)) {
             final lit = {for (final c in all) c.departmentId};
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) scene.lights.relight(lit);
+              if (!mounted) return;
+              scene.lights.relight(lit);
+              _loadPins(list);
             });
           }
           return Column(children: [
@@ -180,6 +232,7 @@ class _DepartmentScreenState extends State<DepartmentScreen> with SingleTickerPr
                               first: i == 0,
                               last: i == list.length - 1,
                               showMeta: true,
+                              pinnedUntil: _until[c.id],
                               onTap: () => _edit(c),
                               trailing: IconTile(
                                   icon: Icons.delete_rounded,

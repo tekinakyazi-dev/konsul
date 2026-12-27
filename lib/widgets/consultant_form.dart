@@ -17,15 +17,21 @@ Future<void> showConsultantForm(
   required Department dep,
   required DateTime date,
   Consultant? existing,
+  List<Consultant> series = const [],
   List<Department> queue = const [],
 }) =>
-    showTray(context, (_) => _ConsultantForm(dep: dep, date: date, existing: existing, queue: queue));
+    showTray(
+        context, (_) => _ConsultantForm(dep: dep, date: date, existing: existing, series: series, queue: queue));
 
 class _ConsultantForm extends StatefulWidget {
-  const _ConsultantForm({required this.dep, required this.date, required this.existing, required this.queue});
+  const _ConsultantForm(
+      {required this.dep, required this.date, required this.existing, required this.series, required this.queue});
   final Department dep;
   final DateTime date;
   final Consultant? existing;
+
+  /// Düzenlenen kayıt sabitse kendisi ve sonraki günleri.
+  final List<Consultant> series;
   final List<Department> queue;
 
   @override
@@ -50,6 +56,18 @@ class _ConsultantFormState extends State<_ConsultantForm> with SingleTickerProvi
   bool _done = false;
   String? _error;
   List<Consultant> _recent = const [];
+
+  // Sabit konsültan: seçilen güne kadar her güne girilir.
+  bool _pin = false;
+  int? _months = 1; // null: takvimden seçilen gün
+  late DateTime _until = _after(1);
+  bool _weekends = false;
+
+  /// Düzeltme sonraki günlere de işlensin.
+  late bool _wholeSeries = widget.series.length > 1;
+
+  DateTime get _start => widget.existing?.shiftDate ?? widget.date;
+  DateTime _after(int months) => DateTime(_start.year, _start.month + months, _start.day - 1);
 
   bool get _guided => widget.queue.length > 1;
   bool get _hasNext => _at + 1 < widget.queue.length;
@@ -98,6 +116,7 @@ class _ConsultantFormState extends State<_ConsultantForm> with SingleTickerProvi
       c.clear();
     }
     _error = null;
+    _pin = false;
     _done = false;
     _running = null;
   }
@@ -199,7 +218,7 @@ class _ConsultantFormState extends State<_ConsultantForm> with SingleTickerProvi
             flex: 3,
             child: TextFormField(
               controller: _phone,
-              decoration: const InputDecoration(labelText: 'Telefon'),
+              decoration: const InputDecoration(labelText: 'Telefon (isteğe bağlı)'),
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
             ),
@@ -220,6 +239,13 @@ class _ConsultantFormState extends State<_ConsultantForm> with SingleTickerProvi
           minLines: 1,
           maxLines: 3,
         ),
+        if (widget.series.length > 1)
+          SegmentGroup<bool>(
+            items: [(true, 'Sonraki ${widget.series.length - 1} günde de'), (false, 'Yalnızca bu gün')],
+            value: _wholeSeries,
+            onChanged: (v) => setState(() => _wholeSeries = v),
+          ),
+        _pinPanel(cs),
       ]),
     );
 
@@ -293,18 +319,87 @@ class _ConsultantFormState extends State<_ConsultantForm> with SingleTickerProvi
     ]);
   }
 
+  Widget _pinPanel(ColorScheme cs) {
+    final long = DateFormat('d MMMM y', 'tr_TR');
+    final n = pinDates(_start, _until, weekends: _weekends).length;
+    final has = widget.series.length > 1;
+    return Material(
+      color: cs.isLight ? const Color(0xFFEAF2F2) : const Color(0xFF17313A),
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SwitchListTile(
+          value: _pin,
+          onChanged: (v) {
+            HapticFeedback.selectionClick();
+            FocusManager.instance.primaryFocus?.unfocus();
+            setState(() => _pin = v);
+            if (v) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!_scroll.hasClients) return;
+                _scroll.animateTo(_scroll.position.maxScrollExtent,
+                    duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic);
+              });
+            }
+          },
+          contentPadding: const EdgeInsets.fromLTRB(16, 2, 10, 2),
+          title: Text(has ? 'Süresini uzat' : 'Sabit konsültan'),
+          subtitle: Text(has
+              ? '${long.format(widget.series.last.shiftDate)} gününe kadar sabit'
+              : 'Uzun süre aynı kişiyse her gün yeniden girmeyin'),
+        ),
+        if (_pin)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+              SegmentGroup<int?>(
+                items: const [(1, '1 ay'), (3, '3 ay'), (6, '6 ay'), (null, 'Tarih seç')],
+                value: _months,
+                onChanged: (m) async {
+                  if (m != null) {
+                    return setState(() {
+                      _months = m;
+                      _until = _after(m);
+                    });
+                  }
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: _until,
+                    firstDate: DateTime(_start.year, _start.month, _start.day + 1),
+                    lastDate: DateTime(_start.year + 1, _start.month, _start.day),
+                    helpText: 'Son gün',
+                  );
+                  if (d != null && mounted) {
+                    setState(() {
+                      _months = null;
+                      _until = d;
+                    });
+                  }
+                },
+              ),
+              SwitchListTile(
+                value: _weekends,
+                onChanged: (v) => setState(() => _weekends = v),
+                contentPadding: const EdgeInsets.fromLTRB(6, 0, 0, 0),
+                dense: true,
+                title: const Text('Hafta sonları da'),
+              ),
+              Text('${long.format(_until)} gününe kadar $n güne girilecek.',
+                  style: TextStyle(color: cs.primary, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+      ]),
+    );
+  }
+
   Future<void> _save(_Then then) async {
     if (!_form.currentState!.validate()) return;
-    if (_phone.text.trim().isEmpty && _ext.text.trim().isEmpty) {
-      setState(() => _error = 'Telefon ya da dahili numaradan en az birini yazın.');
-      return;
-    }
     setState(() {
       _running = then;
       _error = null;
     });
     try {
-      await Repo.instance.saveConsultant(Consultant(
+      final c = Consultant(
         id: widget.existing?.id,
         departmentId: _dep.id,
         name: _name.text,
@@ -314,7 +409,27 @@ class _ConsultantFormState extends State<_ConsultantForm> with SingleTickerProvi
         shiftDate: widget.existing?.shiftDate ?? widget.date,
         shiftType: _shift,
         note: _note.text,
-      ));
+      );
+      final repo = Repo.instance;
+      if (c.id == null && _pin) {
+        final n = await repo.pinConsultant(c, _until, weekends: _weekends);
+        if (n == 0) throw const FormatException('Bu kişi seçilen günlere zaten girilmiş.');
+      } else {
+        if (_wholeSeries) {
+          await repo.updateMany([for (final x in widget.series) x.id!], c);
+        } else {
+          await repo.saveConsultant(c);
+        }
+        if (_pin) await repo.pinConsultant(c, _until, weekends: _weekends);
+      }
+    } on FormatException catch (e) {
+      if (mounted) {
+        setState(() {
+          _running = null;
+          _error = e.message;
+        });
+      }
+      return;
     } catch (e) {
       if (mounted) {
         setState(() {

@@ -185,8 +185,6 @@ class _ImportScreenState extends State<ImportScreen> {
         err = '"${at(r, cDept)}" bölümü bulunamadı';
       } else if (name.length < 3) {
         err = 'Ad soyad eksik';
-      } else if (phone.isEmpty && ext.isEmpty) {
-        err = 'Telefon veya dahili yok';
       }
       out.add(_Parsed(
         i + 1,

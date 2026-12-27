@@ -25,7 +25,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     await f;
   }
 
-  Future<void> _undo(HistoryEntry h) async {
+  Future<void> _undo(List<HistoryEntry> group) async {
+    final h = group.first;
+    final n = group.length;
     final what = switch (h.action) {
       'DELETE' => 'Silinen "${h.name}" kaydı geri eklenecek.',
       'UPDATE' => '"${h.name}" kaydı bu değişiklikten önceki haline dönecek.',
@@ -36,7 +38,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.undo_rounded),
         title: const Text('Geri alınsın mı?'),
-        content: Text(what),
+        content: Text(n > 1 ? '$what Bu işlem $n günü birden kapsıyor.' : what),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Geri al')),
@@ -45,7 +47,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
     if (ok != true) return;
     try {
-      final msg = await Repo.instance.restore(h.id);
+      var msg = '';
+      for (var i = 0; i < n; i += 10) {
+        msg = (await Future.wait(group.skip(i).take(10).map((e) => Repo.instance.restore(e.id)))).first;
+      }
+      if (n > 1) msg = '$n gün geri alındı';
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
       _reload();
@@ -81,14 +87,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
               }
               if (!s.hasData) return const SkeletonList();
               final all = s.data!;
-              final list = all
+              final list = groupHistory(all
                   .where((h) => switch (_filter) {
                         'Eklenen' => h.action == 'INSERT',
                         'Düzenlenen' => h.action == 'UPDATE',
                         'Silinen' => h.action == 'DELETE',
                         _ => true,
                       })
-                  .toList();
+                  .toList());
               return RefreshIndicator(
                 onRefresh: _reload,
                 child: ListView(
@@ -112,12 +118,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           if (list.isEmpty)
                             const EmptyState(icon: Icons.history_rounded, title: 'Kayıt yok')
                           else
-                            for (final (i, h) in list.indexed)
+                            for (final (i, g) in list.indexed)
                               Container(
                                 margin: EdgeInsets.only(bottom: i == list.length - 1 ? 0 : 2.5),
                                 decoration: BoxDecoration(
                                     color: cs.card, borderRadius: groupRadius(first: i == 0, last: i == list.length - 1)),
-                                child: _Row(h: h, dept: names[h.departmentId] ?? 'Silinmiş bölüm', onUndo: _undo),
+                                child: _Row(group: g, dept: names[g.first.departmentId] ?? 'Silinmiş bölüm', onUndo: _undo),
                               ),
                           Padding(
                             padding: const EdgeInsets.only(top: 12),
@@ -139,10 +145,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.h, required this.dept, required this.onUndo});
-  final HistoryEntry h;
+  const _Row({required this.group, required this.dept, required this.onUndo});
+  final List<HistoryEntry> group;
+  HistoryEntry get h => group.first;
   final String dept;
-  final ValueChanged<HistoryEntry> onUndo;
+  final ValueChanged<List<HistoryEntry>> onUndo;
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +160,13 @@ class _Row extends StatelessWidget {
       _ => (Icons.edit_rounded, cs.onSurfaceVariant, 'düzenledi'),
     };
     final when = DateFormat('d MMM HH:mm', 'tr_TR').format(h.at);
-    final shift = h.shiftDate.isEmpty ? '' : DateFormat('d MMM', 'tr_TR').format(DateTime.parse(h.shiftDate));
+    final days = [for (final e in group) if (e.shiftDate.isNotEmpty) e.shiftDate]..sort();
+    String day(String s) => DateFormat('d MMM', 'tr_TR').format(DateTime.parse(s));
+    final shift = days.isEmpty
+        ? ''
+        : days.length == 1
+            ? day(days.first)
+            : '${day(days.first)} - ${day(days.last)} arası ${days.length} gün,';
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
@@ -165,7 +178,7 @@ class _Row extends StatelessWidget {
               TextSpan(text: ' $verb'),
             ])),
             Text('${h.title} ${h.name}', style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text('$dept${shift.isEmpty ? '' : ', $shift nöbeti'}',
+            Text('$dept${shift.isEmpty ? '' : ', $shift${days.length > 1 ? ' sabit' : ' nöbeti'}'}',
                 style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
             for (final c in h.changes)
               Text(c, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13.5)),
@@ -173,7 +186,7 @@ class _Row extends StatelessWidget {
           ]),
         ),
         TextButton.icon(
-          onPressed: () => onUndo(h),
+          onPressed: () => onUndo(group),
           icon: const Icon(Icons.undo_rounded, size: 18),
           label: const Text('Geri al'),
         ),

@@ -101,11 +101,19 @@ class Repo {
 
   /// İstatistikler için tarih aralığındaki tüm kayıtlar (tek seferlik okuma).
   Future<List<Consultant>> consultantsBetween(DateTime from, DateTime to) async {
-    final rows = await _db
-        .from('consultants')
-        .select()
-        .gte('shift_date', ymd(from))
-        .lte('shift_date', ymd(to));
+    // Sunucu bir seferde en çok 1000 satır verir.
+    final rows = <Map<String, dynamic>>[];
+    while (true) {
+      final page = await _db
+          .from('consultants')
+          .select()
+          .gte('shift_date', ymd(from))
+          .lte('shift_date', ymd(to))
+          .order('id')
+          .range(rows.length, rows.length + 999);
+      rows.addAll(page);
+      if (page.length < 1000) break;
+    }
     return rows.map(Consultant.fromMap).toList();
   }
 
@@ -115,8 +123,9 @@ class Repo {
         .from('consultants')
         .select()
         .eq('department_id', departmentId)
+        .lte('shift_date', ymd(currentShiftDate()))
         .order('shift_date', ascending: false)
-        .limit(60);
+        .limit(200);
     final seen = <String>{};
     return [
       for (final c in rows.map(Consultant.fromMap))
@@ -125,7 +134,7 @@ class Repo {
   }
 
   // ---------------- Değişiklik geçmişi (yönetici) ----------------
-  Future<List<HistoryEntry>> history({int limit = 200}) async {
+  Future<List<HistoryEntry>> history({int limit = 1000}) async {
     final rows = await _db.from('consultant_history').select().order('at', ascending: false).limit(limit);
     return rows.map(HistoryEntry.fromMap).toList();
   }
@@ -160,6 +169,57 @@ class Repo {
     }
   }
 
+  /// Aynı kişinin aynı bölümde, aynı nöbet türüyle [from] gününden sonraki bütün kayıtları (tarih sırasıyla).
+  Future<List<Consultant>> laterRows(Consultant c, DateTime from) async {
+    final rows = await _db
+        .from('consultants')
+        .select()
+        .eq('department_id', c.departmentId)
+        .eq('name', c.name.trim())
+        .eq('shift_type', c.shiftType)
+        .gte('shift_date', ymd(from))
+        .order('shift_date')
+        .limit(800);
+    return rows.map(Consultant.fromMap).toList();
+  }
+
+  /// Bu kayıtla başlayan kesintisiz seri; sabit değilse yalnızca kendisi.
+  Future<List<Consultant>> seriesOf(Consultant c) async {
+    final l = unbroken([
+      c,
+      for (final x in await laterRows(c, c.shiftDate))
+        if (x.shiftDate.isAfter(c.shiftDate)) x,
+    ]);
+    return l;
+  }
+
+  /// Konsültanı [until] gününe kadar girer; zaten girili günleri atlar. Eklenen gün sayısını döndürür.
+  Future<int> pinConsultant(Consultant c, DateTime until, {required bool weekends}) async {
+    final have = {for (final x in await laterRows(c, c.shiftDate)) ymd(x.shiftDate)};
+    final add = [
+      for (final d in pinDates(c.shiftDate, until, weekends: weekends))
+        if (!have.contains(ymd(d))) c.on(d),
+    ];
+    if (add.isNotEmpty) await insertMany(add);
+    return add.length;
+  }
+
+  /// Serinin bütün günlerinde bilgileri düzeltir; tarihler değişmez.
+  Future<void> updateMany(List<String> ids, Consultant c) async {
+    final m = c.toMap()
+      ..remove('id')
+      ..remove('shift_date');
+    for (var i = 0; i < ids.length; i += 80) {
+      await _db.from('consultants').update(m).inFilter('id', ids.skip(i).take(80).toList());
+    }
+  }
+
+  Future<void> deleteMany(List<String> ids) async {
+    for (var i = 0; i < ids.length; i += 80) {
+      await _db.from('consultants').delete().inFilter('id', ids.skip(i).take(80).toList());
+    }
+  }
+
   Future<void> deleteConsultant(String id) async {
     await _db.from('consultants').delete().eq('id', id);
   }
@@ -173,6 +233,11 @@ class Repo {
         .eq('department_id', departmentId)
         .eq('shift_date', ymd(prev));
     final list = (rows as List).map((r) => Consultant.fromMap(r)).toList();
+    // Sabit konsültan o güne zaten girilmişse ikinci kez eklenmez.
+    final now = await _db.from('consultants').select().eq('department_id', departmentId).eq('shift_date', ymd(target));
+    String key(Consultant c) => '${norm(c.name.trim())}|${c.shiftType}';
+    final have = now.map((r) => key(Consultant.fromMap(r))).toSet();
+    list.removeWhere((c) => have.contains(key(c)));
     if (list.isEmpty) return 0;
     await _db.from('consultants').insert(list
         .map((c) => Consultant(

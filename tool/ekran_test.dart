@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:konsul/data/favorites.dart';
+import 'package:konsul/data/models.dart';
 import 'package:konsul/data/repo.dart';
 import 'package:konsul/screens/admin_screen.dart';
 import 'package:konsul/screens/department_screen.dart';
@@ -19,6 +20,7 @@ import 'package:konsul/screens/login_screen.dart';
 import 'package:konsul/screens/shell.dart';
 import 'package:konsul/theme.dart';
 import 'package:konsul/util.dart';
+import 'package:konsul/widgets/common.dart';
 import 'package:konsul/widgets/scene.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -132,6 +134,47 @@ void main() {
   // Sunucu cevap vermezken: pencereler nöbetleşe yanar
   shot('24-acilis-bekleme', const Scaffold(), opening: true, hour: 23);
   shot('25-kayit', const LoginScreen(), size: const Size(412, 1100), act: (t) => t.tap(find.text('Kayıt ol')));
+  Future<void> wait(WidgetTester t) async {
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(milliseconds: 120));
+    }
+  }
+
+  Future<void> openPin(WidgetTester t) async {
+    await tab(t, 'Giriş');
+    await wait(t);
+    await t.tap(rich('Sıradaki eksik'));
+    await wait(t);
+    await t.tap(find.text('Arda Çakır'));
+    await t.ensureVisible(find.text('Sabit konsültan'));
+    await wait(t);
+    await t.tap(find.text('Sabit konsültan'));
+  }
+
+  shot('30-sabit-form', Shell(me: me), act: openPin);
+  shot('31-sabit-form-koyu-buyuk', Shell(me: me), dark: true, scale: 1.6, act: openPin);
+  Future<void> pinned(WidgetTester t) async {
+    await Repo.instance.pinConsultant(
+        Consultant(departmentId: dep('Kardiyoloji').id, name: 'Defne Yalçın', title: 'Uzm. Dr.', phone: '', extension: '', shiftDate: today, shiftType: 'Gündüz', note: ''),
+        DateTime(2027, 1, 25),
+        weekends: false);
+  }
+
+  shot('32-sabit-bolum', DepartmentScreen(dep: dep('Kardiyoloji'), initialDate: today), act: pinned);
+  shot('33-sabit-sil', DepartmentScreen(dep: dep('Kardiyoloji'), initialDate: today), act: (t) async {
+    await pinned(t);
+    await wait(t);
+    await t.tap(find.bySemanticsLabel('Defne Yalçın sil'));
+  });
+  shot('34-sabit-duzenle', DepartmentScreen(dep: dep('Kardiyoloji'), initialDate: today), act: (t) async {
+    await pinned(t);
+    await wait(t);
+    await t.tap(rich('Defne Yalçın'));
+  });
+  shot('35-numarasiz', DepartmentScreen(dep: dep('Kardiyoloji'), initialDate: today), act: (t) async {
+    showContactSheet(t.element(find.byType(DepartmentScreen)),
+        Consultant(departmentId: 'x', name: 'Defne Yalçın', title: 'Uzm. Dr.', phone: '', extension: '', shiftDate: today, shiftType: 'Gündüz', note: ''), department: 'Kardiyoloji');
+  });
   shot('26-davet', const InviteScreen());
   shot('27-uyeler', AdminScreen(me: me));
   shot('28-excel', ImportScreen(departments: deps));

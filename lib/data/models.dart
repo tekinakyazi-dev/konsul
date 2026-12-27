@@ -100,6 +100,17 @@ class Consultant {
     this.updatedAt,
   });
 
+  /// Aynı kişi, başka günde yeni kayıt.
+  Consultant on(DateTime day) => Consultant(
+      departmentId: departmentId,
+      name: name,
+      title: title,
+      phone: phone,
+      extension: extension,
+      shiftDate: day,
+      shiftType: shiftType,
+      note: note);
+
   factory Consultant.fromMap(Map<String, dynamic> m) => Consultant(
         id: m['id'] as String?,
         departmentId: m['department_id'] as String,
@@ -172,4 +183,39 @@ class HistoryEntry {
         oldRow: (m['old_row'] as Map?)?.cast<String, dynamic>(),
         newRow: (m['new_row'] as Map?)?.cast<String, dynamic>(),
       );
+}
+
+/// Sabit konsültanın girileceği günler. Başlangıç günü hafta sonu olsa da dahildir.
+List<DateTime> pinDates(DateTime from, DateTime until, {required bool weekends}) => [
+      for (var d = from; !d.isAfter(until); d = DateTime(d.year, d.month, d.day + 1))
+        if (weekends || d == from || d.weekday <= DateTime.friday) d,
+    ];
+
+/// Tarihe göre sıralı kayıtların baştan kesintisiz kısmı. Hafta sonu atlanmış olabilir (en çok 3 gün ara).
+List<Consultant> unbroken(List<Consultant> sorted) {
+  final out = <Consultant>[];
+  for (final c in sorted) {
+    if (out.isNotEmpty) {
+      final a = out.last.shiftDate, b = c.shiftDate;
+      if (DateTime.utc(b.year, b.month, b.day).difference(DateTime.utc(a.year, a.month, a.day)).inDays > 3) break;
+    }
+    out.add(c);
+  }
+  return out;
+}
+
+/// Sabitlemede tek işlemle yazılan günler geçmişte tek satır görünsün.
+List<List<HistoryEntry>> groupHistory(List<HistoryEntry> list) {
+  final out = <List<HistoryEntry>>[];
+  bool same(HistoryEntry a, HistoryEntry b) =>
+      a.action == b.action &&
+      a.name == b.name &&
+      a.by == b.by &&
+      a.departmentId == b.departmentId &&
+      a.row['shift_type'] == b.row['shift_type'] &&
+      a.at.difference(b.at).inSeconds.abs() < 5;
+  for (final h in list) {
+    out.isNotEmpty && same(out.last.last, h) ? out.last.add(h) : out.add([h]);
+  }
+  return out;
 }

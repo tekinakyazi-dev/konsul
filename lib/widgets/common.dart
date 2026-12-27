@@ -708,7 +708,10 @@ Future<void> showContactSheet(BuildContext context, Consultant c, {String? depar
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: Text(number, style: t.displaySmall?.copyWith(fontSize: 34, fontFeatures: phoneFigures)),
+          child: number.isEmpty
+              ? Text('Numara girilmemiş',
+                  style: t.titleLarge?.copyWith(color: cs.onSurfaceVariant))
+              : Text(number, style: t.displaySmall?.copyWith(fontSize: 34, fontFeatures: phoneFigures)),
         ),
         if (c.extension.isNotEmpty)
           Padding(
@@ -732,7 +735,7 @@ Future<void> showContactSheet(BuildContext context, Consultant c, {String? depar
           KButton(
               label: 'Ara', icon: Icons.call_rounded, tone: KTone.call, height: 62, fontSize: 19, onTap: () => _call(c.phone)),
         const SizedBox(height: 8),
-        Row(spacing: 3, children: [
+        if (number.isNotEmpty) Row(spacing: 3, children: [
           if (c.phone.isNotEmpty)
             _TrayAction(Icons.sms_rounded, 'SMS', first: true,
                 onTap: () => launchUrl(Uri(scheme: 'sms', path: _digits(c.phone)))),
@@ -814,7 +817,11 @@ class ConsultantRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.showMeta = false,
+    this.pinnedUntil,
   });
+
+  /// Sabit konsültansa serinin son günü.
+  final DateTime? pinnedUntil;
   final Consultant c;
   final bool first, last;
 
@@ -867,8 +874,12 @@ class ConsultantRow extends StatelessWidget {
                       FittedBox(fit: BoxFit.scaleDown, child: Text(formatPhone(c.phone), maxLines: 1, style: number)),
                     if (c.extension.isNotEmpty)
                       Text('Dahili ${c.extension}', style: c.phone.isEmpty ? number : quiet),
+                    if (c.phone.isEmpty && c.extension.isEmpty) Text('Numara girilmemiş', style: quiet),
                     if (c.shiftType != '24 Saat') ExcludeSemantics(child: Text(c.shiftType, style: quiet)),
                   ]),
+                  if (pinnedUntil != null)
+                    Text('${DateFormat('d MMMM', 'tr_TR').format(pinnedUntil!)} gününe kadar sabit',
+                        style: TextStyle(fontSize: 14, height: 1.35, color: cs.primary, fontWeight: FontWeight.w700)),
                   if (c.note.isNotEmpty)
                     Text(c.note, style: TextStyle(fontSize: 14, height: 1.35, color: cs.onSurfaceVariant)),
                   if (showMeta && (c.updatedBy.isNotEmpty || upd.isNotEmpty))

@@ -216,6 +216,45 @@ class DemoRepo extends Repo {
   }
 
   @override
+  Future<List<Consultant>> laterRows(Consultant c, DateTime from) async => [
+        for (final x in _all)
+          if (x.departmentId == c.departmentId &&
+              x.name == c.name.trim() &&
+              x.shiftType == c.shiftType &&
+              !x.shiftDate.isBefore(from))
+            x,
+      ]..sort((a, b) => a.shiftDate.compareTo(b.shiftDate));
+
+  @override
+  Future<void> insertMany(List<Consultant> list) async {
+    for (final c in list) {
+      await saveConsultant(c);
+    }
+  }
+
+  @override
+  Future<void> updateMany(List<String> ids, Consultant c) async {
+    for (final x in _all.where((x) => ids.contains(x.id)).toList()) {
+      await saveConsultant(Consultant(
+          id: x.id,
+          departmentId: c.departmentId,
+          name: c.name,
+          title: c.title,
+          phone: c.phone,
+          extension: c.extension,
+          shiftDate: x.shiftDate,
+          shiftType: c.shiftType,
+          note: c.note));
+    }
+  }
+
+  @override
+  Future<void> deleteMany(List<String> ids) async {
+    _all.removeWhere((c) => ids.contains(c.id));
+    _changed.add(null);
+  }
+
+  @override
   Future<void> deleteConsultant(String id) async {
     _all.removeWhere((c) => c.id == id);
     _changed.add(null);
