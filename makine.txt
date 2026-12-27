@@ -1,0 +1,18 @@
+               total        used        free      shared  buff/cache   available
+Mem:           15983        7781        4209          49        4386        8201
+Swap:           3071           0        3071
+[   39.241690] pci d0f2:00:02.0: BAR 0 [mem 0xfc0000000-0xfc00fffff 64bit pref]: assigned
+[   39.489361] mlx5_core d0f2:00:02.0: enabling device (0000 -> 0002)
+[   39.492467] mlx5_core d0f2:00:02.0: firmware version: 14.30.5032
+[   39.630328] mlx5_core d0f2:00:02.0: Flow counters bulk query buffer size increased, bulk_query_len(8)
+[   39.708924] hv_netvsc 00224890-ff22-0022-4890-ff2200224890 eth0: VF registering: eth1
+[   39.708970] mlx5_core d0f2:00:02.0 eth1: joined to eth0
+[   39.710561] mlx5_core d0f2:00:02.0: MLX5E: StrdRq(0) RqSz(1024) StrdSz(256) RxCqeCmprss(0 basic)
+[   39.729897] mlx5_core d0f2:00:02.0 enP53490s1: renamed from eth1
+[   39.755635] MACsec IEEE 802.1AE
+[   39.866523] mlx5_core d0f2:00:02.0 enP53490s1: Link up
+[   39.898692] hv_netvsc 00224890-ff22-0022-4890-ff2200224890 eth0: Data path switched to VF: enP53490s1
+[   39.898923] mlx5_core d0f2:00:02.0 mlx5_0: Port: 1 Link ACTIVE
+[   48.887777] hv_balloon: Max. dynamic memory size: 16384 MB
+[  393.700206] /proc/cgroups lists only v1 controllers, use cgroup.controllers of root cgroup for v2 info
+[  623.828539] kvm: kvm [4206]: vcpu0, guest rIP: 0xffffffff8f603a51 Unhandled WRMSR(0xc0010007) = 0xffff

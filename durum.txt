@@ -1,0 +1,35 @@
+               total        used        free      shared  buff/cache   available
+Mem:           15983       11333         277          49        4766        4649
+Swap:           3071           0        3071
+07:26:43 demo ilk: TotalTime: 3289
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:26:50 görüntü 1-guncel, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:26:53 görüntü 2-profil, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:26:56 görüntü 3-giris, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:26:59 görüntü 4-form, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:01 görüntü 5-form-dolu, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:05 görüntü 5b-sabit, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:07 görüntü 6-form-kapandi, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:10 görüntü 7-giris-kaydir, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:14 görüntü 8-bolum, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:16 görüntü 9-geri, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:19 görüntü 10-guncel, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:22 görüntü 11-iletisim, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:28 görüntü 12-pano, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:31 görüntü 13-pano-alt, pid=2565
+  mCurrentFocus=Window{24469a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:27:34 görüntü 14-son, pid=2565
+07:28:00 hata satırı: 0
