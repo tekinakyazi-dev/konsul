@@ -1,0 +1,21 @@
+
+::group::✅ Passing tests
+✅ /home/runner/work/konsul/konsul/test/util_test.dart: telefon gösterimi
+✅ /home/runner/work/konsul/konsul/test/xlsx_test.dart: örnek nöbet dosyası okunur
+✅ /home/runner/work/konsul/konsul/test/xlsx_test.dart: şablon dosyasında ilk sayfa nöbet listesi
+✅ /home/runner/work/konsul/konsul/test/widget_test.dart: tarih biçimi
+✅ /home/runner/work/konsul/konsul/test/sabit_test.dart: günler: hafta sonu atlanır ama başlangıç günü hep girilir
+✅ /home/runner/work/konsul/konsul/test/sabit_test.dart: zaten girili günler ikinci kez yazılmaz, seri araya boşluk girince biter
+✅ /home/runner/work/konsul/konsul/test/sabit_test.dart: geçmişte tek işlemin günleri tek satır olur
+✅ /home/runner/work/konsul/konsul/test/acilis_test.dart: ilk karede ekran boyutu sıfırken de gökyüzü yerine oturur (açılış: false)
+✅ /home/runner/work/konsul/konsul/test/acilis_test.dart: ilk karede ekran boyutu sıfırken de gökyüzü yerine oturur (açılış: true)
+✅ /home/runner/work/konsul/konsul/test/acilis_test.dart: açılış bir saniyeden kısa sürede biter
+✅ /home/runner/work/konsul/konsul/test/baglanti_test.dart: sessiz kopma bir dakikada bildirilir, bağlantı gelince uyarı kalkar
+✅ /home/runner/work/konsul/konsul/test/baglanti_test.dart: canlı bağlantı kopunca sunucuya ulaşılıyorsa uyarı çıkmaz
+✅ /home/runner/work/konsul/konsul/test/baglanti_test.dart: cevap vermeyen sunucu da kopma sayılır
+✅ /home/runner/work/konsul/konsul/test/baglanti_test.dart: uygulamaya dönünce hemen doğrulanır
+✅ /home/runner/work/konsul/konsul/test/baglanti_test.dart: hiç veri gelmediyse hata gösterilir
+✅ /home/runner/work/konsul/konsul/test/sabit_test.dart: telefonsuz kişi 1 ay sabitlenir, toplu düzeltilir, bitirilir, geri alınır
+::endgroup::
+
+🎉 16 tests passed.

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="/">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Nöbetçi konsültan hekimler, bölüm bölüm ve canlı.">
+
+  <!--
+    Uncomment the tag below to lay the app out underneath the parts of the
+    screen that the device obstructs, such as a display cutout, the rounded
+    corners of the screen, or a home indicator.
+
+    Without it, the browser keeps the app clear of them, and `SafeArea` and
+    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
+    screen, and it is up to the app to keep its own content out of the way,
+    which is what `SafeArea` is for.
+  -->
+  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Konsül">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Konsül – Nöbetçi Konsültan Rehberi</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <style>
+    html, body { background: #0A3440; margin: 0; }
+    #acilis { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; background: #0A3440; }
+    @media (prefers-reduced-motion: no-preference) {
+      #acilis .k { animation: yan 2.4s ease-in-out infinite; }
+      @keyframes yan { 0%, 45%, 100% { fill: #1B4C58; } 20% { fill: #FFC95C; } }
+    }
+  </style>
+  <div id="acilis" role="status" aria-label="Konsül açılıyor"><svg width="98" height="112" viewBox="-49 -56 98 112"><rect x="-48.95" y="-55.55" width="23.10" height="27.50" rx="5.72" fill="#1B4C58" fill-opacity="1" class="k" style="animation-delay:0.0s"/><rect x="-48.95" y="-13.75" width="23.10" height="27.50" rx="5.72" fill="#FFC95C" fill-opacity="1"/><rect x="-45.87" y="0.00" width="16.94" height="10.67" rx="3.52" fill="#FFEFC2" fill-opacity="0.85"/><rect x="-48.95" y="28.05" width="23.10" height="27.50" rx="5.72" fill="#1B4C58" fill-opacity="1" class="k" style="animation-delay:1.2s"/><rect x="-11.55" y="-55.55" width="23.10" height="27.50" rx="5.72" fill="#FFC95C" fill-opacity="1"/><rect x="-8.47" y="-41.80" width="16.94" height="10.67" rx="3.52" fill="#FFEFC2" fill-opacity="0.85"/><rect x="-11.55" y="-13.75" width="23.10" height="27.50" rx="5.72" fill="#FFC95C" fill-opacity="1"/><rect x="-8.47" y="0.00" width="16.94" height="10.67" rx="3.52" fill="#FFEFC2" fill-opacity="0.85"/><rect x="-11.55" y="28.05" width="23.10" height="27.50" rx="5.72" fill="#FFC95C" fill-opacity="1"/><rect x="-8.47" y="41.80" width="16.94" height="10.67" rx="3.52" fill="#FFEFC2" fill-opacity="0.85"/><rect x="25.85" y="-55.55" width="23.10" height="27.50" rx="5.72" fill="#1B4C58" fill-opacity="1" class="k" style="animation-delay:0.6s"/><rect x="25.85" y="-13.75" width="23.10" height="27.50" rx="5.72" fill="#FFC95C" fill-opacity="1"/><rect x="28.93" y="0.00" width="16.94" height="10.67" rx="3.52" fill="#FFEFC2" fill-opacity="0.85"/><rect x="25.85" y="28.05" width="23.10" height="27.50" rx="5.72" fill="#1B4C58" fill-opacity="1" class="k" style="animation-delay:1.8s"/></svg></div>
+  <script>addEventListener('flutter-first-frame', function () { var a = document.getElementById('acilis'); if (a) a.remove(); });</script>
+
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
