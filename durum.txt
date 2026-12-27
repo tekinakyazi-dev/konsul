@@ -1,0 +1,24 @@
+               total        used        free      shared  buff/cache   available
+Mem:           15982        4994        3234          49        8147       10987
+Swap:           3071           0        3071
+07:20:55 eski sürüm soğuk açılış 1: TotalTime: 1296
+07:21:03 eski sürüm soğuk açılış 2: TotalTime: 1311
+07:21:12 eski sürüm soğuk açılış 3: TotalTime: 1361
+07:21:20 üstüne kurma: Success
+07:21:23 yeni ilk: TotalTime: 1262
+07:21:33 yeni sürüm soğuk açılış 1: TotalTime: 1295
+07:21:41 yeni sürüm soğuk açılış 2: TotalTime: 1339
+07:21:50 yeni sürüm soğuk açılış 3: TotalTime: 1485
+  mCurrentFocus=Window{e3179a1 u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:21:56 görüntü 1-giris-ekrani, pid=2962
+07:21:58 geri tuşuyla çıkıldı
+TotalTime: 912
+  mCurrentFocus=Window{3ef216c u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:22:05 görüntü 2-yeniden-acilis, pid=2962
+  mCurrentFocus=Window{3ef216c u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:22:08 görüntü 3-kayit, pid=2962
+  mCurrentFocus=Window{3ef216c u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:22:13 görüntü 4-yatay, pid=2962
+  mCurrentFocus=Window{3ef216c u0 com.konsulrehber.app/com.konsul.konsul.MainActivity}
+07:22:17 görüntü 5-dik, pid=2962
+07:22:28 hata satırı: 0

@@ -1,0 +1,18 @@
+               total        used        free      shared  buff/cache   available
+Mem:           15982        1015        7119          49        8242       14966
+Swap:           3071           0        3071
+[   10.927867] audit: type=1400 audit(1798355888.265:187): apparmor="DENIED" operation="capable" class="cap" profile="systemd-detect-virt" pid=1109 comm="systemd-detect-" capability=38  capname="perfmon"
+[   10.927927] audit: type=1400 audit(1798355888.265:188): apparmor="DENIED" operation="sendmsg" class="file" profile="systemd-detect-virt" name="/att/systemd-detect-virt/run/systemd/notify" pid=1109 comm="systemd-detect-" requested_mask="w" denied_mask="w" fsuid=0 ouid=0
+[   10.981340] audit: type=1400 audit(1798355888.318:189): apparmor="STATUS" operation="profile_replace" info="same as current profile, skipping" profile="unconfined" name="rsyslogd" pid=1035 comm="apparmor_parser"
+[   11.040975] block nvme0n1: No UUID available providing old NGUID
+[   11.059566] loop0: detected capacity change from 0 to 8
+[   11.193871] NET: Registered PF_QIPCRTR protocol family
+[   11.244548] audit: type=1400 audit(1798355888.581:190): apparmor="STATUS" operation="profile_replace" info="same as current profile, skipping" profile="unconfined" name="/usr/lib/snapd/snap-confine" pid=1241 comm="apparmor_parser"
+[   11.659640] audit: type=1400 audit(1798355888.996:191): apparmor="STATUS" operation="profile_load" profile="unconfined" name="docker-default" pid=1439 comm="apparmor_parser"
+[   11.928652] Initializing XFRM netlink socket
+[   11.942073] bridge: filtering via arp/ip/ip6tables is no longer available by default. Update your scripts to load br_netfilter if you need this.
+[   12.158009] systemd-fstab-generator[1749]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   12.376505] Adding 3145724k swap on /swapfile.  Priority:-1 extents:17 across:154894336k SS
+[   12.412074] systemd-fstab-generator[1858]: 'ephemeral0' is not a device path, ignoring x-systemd.device-timeout= option.
+[   49.550634] hv_balloon: Max. dynamic memory size: 16384 MB
+[   99.810493] kvm: kvm [3021]: vcpu0, guest rIP: 0xffffffff89c03a51 Unhandled WRMSR(0xc2) = 0xffff
