@@ -22,8 +22,7 @@ LOG=$!
 if [ "$1" = asil ]; then
   a install -r eski.apk
   for i in 1 2 3; do ac "eski sürüm soğuk açılış $i"; sleep 5; done
-  a uninstall $P
-  a install -r yeni.apk
+  not "üstüne kurma: $(a install -r yeni.apk 2>&1 | tail -1)"
   ac "yeni ilk"; sleep 6
   for i in 1 2 3; do ac "yeni sürüm soğuk açılış $i"; sleep 5; done
   shot 1-giris-ekrani
@@ -43,6 +42,7 @@ else
   tap 420 2212; shot 3-giris
   tap 500 1110 3; shot 4-form
   tap 700 1090 1.5; shot 5-form-dolu
+  a shell input swipe 540 1700 540 900 300; sleep 1; tap 905 1840 2; shot 5b-sabit
   a shell input keyevent 4; sleep 2; shot 6-form-kapandi
   a shell input swipe 540 1700 540 1000 400; sleep 2; shot 7-giris-kaydir
   tap 400 1150 3; shot 8-bolum

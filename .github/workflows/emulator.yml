@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        bolum: [demo, demo-skia]
+        bolum: [asil, demo]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -38,9 +38,9 @@ jobs:
           mkdir -p sonuc
           case "${{ matrix.bolum }}" in demo*) HEDEF="-t tool/demo_main.dart";; esac
           if [ "${{ matrix.bolum }}" = demo-skia ]; then sed -i 's#</application>#<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false" /></application>#' android/app/src/main/AndroidManifest.xml; fi
-          flutter build apk --release --target-platform android-x64 $HEDEF
-          cp build/app/outputs/flutter-apk/app-release.apk yeni.apk
-          if [ "${{ matrix.bolum }}" = asil ]; then gh release download v1.0.16 -p Konsul.apk -O eski.apk; fi
+          [ "${{ matrix.bolum }}" = asil ] || flutter build apk --release --target-platform android-x64 $HEDEF
+          [ "${{ matrix.bolum }}" = asil ] || cp build/app/outputs/flutter-apk/app-release.apk yeni.apk
+          if [ "${{ matrix.bolum }}" = asil ]; then gh release download v1.0.17 -p Konsul.apk -O h1.apk; python3 tool/imza_ekle.py h1.apk tool/imza17.bin eski.apk; gh release download v1.0.18 -p Konsul.apk -O h2.apk; python3 tool/imza_ekle.py h2.apk tool/imza.bin yeni.apk; sha256sum yeni.apk | tee sonuc/ozet.txt; $(ls -d $ANDROID_HOME/build-tools/*/ | tail -1)apksigner verify --verbose yeni.apk | head -3 | tee sonuc/imza.txt; fi
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
